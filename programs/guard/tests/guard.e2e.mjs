@@ -134,6 +134,30 @@ const maker = Keypair.generate();
 await conn.confirmTransaction(await conn.requestAirdrop(maker.publicKey, 5 * LAMPORTS_PER_SOL));
 await send('vendeur : ClaimSeat', [M.createClaimSeatInstruction({ payer: maker.publicKey, market: mClean })], [maker]);
 await send('vendeur : dépôt de 3 tokens', [await deposit(maker.publicKey, clean, 3e9, false)], [maker]);
+
+console.log('\n--- alimentation sans permission (fund) : un tiers dépose au nom du coffre');
+const fundIx = (payer, mIx) => ix('fund', Buffer.concat([u32(mIx.data.length), mIx.data]), [
+  k(payer.publicKey, true), k(config), k(vault, false, true), ...mIx.keys.map((x) => ({ ...x, isSigner: false })), k(MANIFEST),
+]);
+const stranger = Keypair.generate();
+await conn.confirmTransaction(await conn.requestAirdrop(stranger.publicKey, 2 * LAMPORTS_PER_SOL));
+const vaultQuoteAta = await getOrCreateAssociatedTokenAccount(conn, owner, quote, vault, true);
+await mintTo(conn, owner, quote, vaultQuoteAta.address, owner, 100e6);
+const fundDeposit = M.createDepositInstruction(
+  { payer: vault, market: mClean, traderToken: vaultQuoteAta.address, vault: M.getVaultAddress(mClean, quote), mint: quote },
+  { params: { amountAtoms: 100e6, traderIndexHint: null }, traderIndexHint: null },
+);
+fundDeposit.data = fundDeposit.data.subarray(0, fundDeposit.data.length - 1);
+const quoteBefore = (await M.Market.loadFromAddress({ connection: conn, address: mClean })).getWithdrawableBalanceTokens(vault, false);
+await send('f1. un tiers : fund Deposit de 100 USDC du coffre', [fundIx(stranger, fundDeposit)], [stranger], 'OK');
+const quoteAfter = (await M.Market.loadFromAddress({ connection: conn, address: mClean })).getWithdrawableBalanceTokens(vault, false);
+check('    le siège du coffre a reçu 100 USDC', Math.abs(quoteAfter - quoteBefore - 100) < 1e-6, `${quoteBefore} → ${quoteAfter}`);
+await send('f2. un tiers : fund ClaimSeat sur un autre marché', [fundIx(stranger, M.createClaimSeatInstruction({ payer: vault, market: mPrint }))], [stranger], 'OK');
+const sneaky = Buffer.concat([u8(6), u8(0), u32(0), u32(1), u64(1e9), u32(200), i8(-3), u8(1), u32(0), u8(0)]);
+await send('f3. un tiers tente de placer un ordre via fund', [fundIx(stranger, { data: sneaky, keys: [k(vault, false, true), k(mClean, false, true), k(SystemProgram.programId)] })], [stranger], 'FundOpNotAllowed');
+const withdrawData = Buffer.concat([u8(3), u64(1e6), u8(0)]);
+await send('f4. un tiers tente un retrait via fund', [fundIx(stranger, { data: withdrawData, keys: [k(vault, false, true), k(mClean, false, true)] })], [stranger], 'FundOpNotAllowed');
+
 await setAuthority(conn, owner, clean, owner, AuthorityType.MintTokens, null); // le créateur renonce
 
 console.log('\n--- achats de l\'agent (attestation v1, 115 octets)');

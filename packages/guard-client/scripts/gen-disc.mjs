@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const names = ['init', 'buy', 'sell', 'request_buy', 'approve_buy', 'cancel_buy', 'kill', 'unkill', 'set_oracle', 'forward'];
+const names = ['init', 'buy', 'sell', 'request_buy', 'approve_buy', 'cancel_buy', 'kill', 'unkill', 'set_oracle', 'fund', 'forward'];
 const lines = names.map((n) => `  ${n}: [${[...createHash('sha256').update(`global:${n}`).digest().subarray(0, 8)].join(', ')}],`);
 const p = new URL('../src/index.js', import.meta.url);
 const s = readFileSync(p, 'utf8');

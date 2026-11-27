@@ -18,6 +18,7 @@ const DISC = {
   kill: [46, 229, 132, 89, 87, 194, 20, 217],
   unkill: [45, 90, 54, 93, 174, 13, 157, 221],
   set_oracle: [186, 128, 81, 104, 74, 79, 18, 224],
+  fund: [218, 188, 111, 221, 152, 113, 174, 7],
   forward: [45, 165, 201, 116, 206, 225, 241, 18],
 };
 
@@ -46,6 +47,7 @@ export const GUARD_ERRORS = [
   ['WrongRequestConfig', 'buy request belongs to another config'],
   ['BudgetOverflow', 'daily budget accounting overflowed'],
   ['NonceOverflow', 'buy request nonce overflowed'],
+  ['FundOpNotAllowed', 'fund only accepts Manifest ClaimSeat and Deposit'],
 ].map(([name, message], i) => ({ code: 6000 + i, name, message }));
 
 const enc = new TextEncoder();
@@ -117,6 +119,14 @@ export const killIx = ({ owner, market, orderSeqNumbers = [] }) => ix([
 ], data('kill', u32(orderSeqNumbers.length), ...orderSeqNumbers.map((s) => u64(s))));
 export const unkillIx = ({ owner }) => ix([key(owner, true), key(configPda(owner), false, true)], data('unkill'));
 export const setOracleIx = ({ owner, oracle }) => ix([key(owner, true), key(configPda(owner), false, true)], data('set_oracle', new PublicKey(oracle).toBytes()));
+/** Alimentation sans permission (n'importe quel payeur) : ClaimSeat ou Deposit Manifest au nom du coffre. */
+export function fundIx({ payer, owner, manifestIx }) {
+  const d = manifestIx.data;
+  return ix([
+    key(payer, true), key(configPda(owner)), key(vaultPda(owner), false, true),
+    ...manifestIx.keys.map((k) => ({ ...k, isSigner: false })), key(MANIFEST_PROGRAM_ID),
+  ], data('fund', u32(d.length), Uint8Array.from(d)));
+}
 /** Le propriétaire fait passer une instruction Manifest signée par le coffre (siège, dépôt, retrait). */
 export function forwardIx({ owner, manifestIx }) {
   const d = manifestIx.data;

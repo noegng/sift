@@ -31,6 +31,9 @@ pub const TOKEN_2022_PROGRAM: Pubkey = pubkey!("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHn
 
 /// Discriminant de `batch_update` chez Manifest (place/cancel en lot).
 const BATCH_UPDATE: u8 = 6;
+/// Discriminants Manifest autorisés par `fund` (vérifiés avec le SDK : ClaimSeat = 1, Deposit = 2).
+const MANIFEST_CLAIM_SEAT: u8 = 1;
+const MANIFEST_DEPOSIT: u8 = 2;
 /// Domaine de l'attestation v1.
 const DOMAIN: &[u8; 5] = b"SIFT1";
 
@@ -252,6 +255,28 @@ pub mod guard {
     pub fn set_oracle(ctx: Context<OwnerOnly>, oracle: Pubkey) -> Result<()> {
         ctx.accounts.config.oracle = oracle;
         emit!(OracleChanged { oracle });
+        Ok(())
+    }
+
+    /// Alimentation sans permission : n'importe qui peut faire réserver un siège au coffre, ou faire déposer
+    /// au coffre SES PROPRES tokens sur un marché Manifest. Seules ClaimSeat et Deposit passent : le coffre
+    /// signe, donc seul un compte de tokens dont il est l'autorité peut être débité, et les fonds arrivent
+    /// sur le siège du coffre. Placer un ordre ou retirer reste impossible ici (`buy` / `sell` / `forward`).
+    /// Le téléphone n'a donc à signer que la création du coffre, les approbations et le kill.
+    pub fn fund<'info>(ctx: Context<'info, Fund<'info>>, data: Vec<u8>) -> Result<()> {
+        require!(!data.is_empty() && (data[0] == MANIFEST_CLAIM_SEAT || data[0] == MANIFEST_DEPOSIT), G::FundOpNotAllowed);
+        let vault = ctx.accounts.vault.key();
+        let metas: Vec<AccountMeta> = ctx.remaining_accounts.iter().filter(|a| *a.key != MANIFEST).map(|a| AccountMeta {
+            pubkey: *a.key,
+            is_signer: a.is_signer || *a.key == vault,
+            is_writable: a.is_writable,
+        }).collect();
+        let ix = Instruction { program_id: MANIFEST, accounts: metas, data };
+        let owner = ctx.accounts.config.owner;
+        let seeds: &[&[u8]] = &[b"vault", owner.as_ref(), &[ctx.accounts.config.vault_bump]];
+        let mut infos = ctx.remaining_accounts.to_vec();
+        infos.push(ctx.accounts.vault.to_account_info());
+        invoke_signed(&ix, &infos, &[seeds])?;
         Ok(())
     }
 
@@ -573,6 +598,16 @@ pub struct OwnerOnly<'info> {
     pub config: Account<'info, Config>,
 }
 
+/// Comptes de `fund` : n'importe quel payeur ; le coffre est vérifié par ses seeds.
+#[derive(Accounts)]
+pub struct Fund<'info> {
+    pub payer: Signer<'info>,
+    pub config: Account<'info, Config>,
+    /// CHECK: vérifié par les seeds
+    #[account(mut, seeds = [b"vault", config.owner.as_ref()], bump = config.vault_bump)]
+    pub vault: UncheckedAccount<'info>,
+}
+
 #[derive(Accounts)]
 pub struct Forward<'info> {
     pub owner: Signer<'info>,
@@ -688,4 +723,6 @@ pub enum G {
     BudgetOverflow,
     #[msg("buy request nonce overflowed")]
     NonceOverflow,
+    #[msg("fund only accepts Manifest ClaimSeat and Deposit")]
+    FundOpNotAllowed,
 }
