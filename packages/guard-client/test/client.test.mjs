@@ -40,15 +40,16 @@ test('PDA et demande ambre', () => {
   assert.ok(request.equals(r));
 });
 
-test('decodeConfig relit les champs aux bons offsets (153 octets)', () => {
-  const b = Buffer.alloc(153);
+test('decodeConfig relit les champs aux bons offsets (161 octets)', () => {
+  const b = Buffer.alloc(161);
   const owner = Keypair.generate().publicKey;
   owner.toBuffer().copy(b, 8);
   b.writeUInt16LE(500, 104); b.writeBigUInt64LE(2_000_000_000n, 106); b.writeBigUInt64LE(350_000_000n, 114);
   b.writeBigUInt64LE(12n, 122); b.writeBigInt64LE(86_400n, 130); b.writeUInt32LE(100, 138); b.writeInt8(-3, 142);
-  b[143] = 1; b[144] = 254; b.writeBigUInt64LE(7n, 145);
+  b[143] = 1; b[144] = 254; b.writeBigUInt64LE(7n, 145); b.writeBigUInt64LE(150_000_000n, 153);
   const c = decodeConfig(b);
   assert.ok(c.owner.equals(owner));
+  assert.equal(c.maxQuotePerTrade, 150_000_000n);
   assert.deepEqual([c.collarBps, c.maxBaseAtoms, c.dailyBudget, c.spentToday, c.dayStartTs, c.refMantissa, c.refExponent, c.killed, c.vaultBump, c.requestNonce],
     [500, 2_000_000_000n, 350_000_000n, 12n, 86_400, 100, -3, true, 254, 7]);
 });

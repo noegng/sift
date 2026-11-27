@@ -81,9 +81,9 @@ export const requestPda = (config, mint, nonce) => PublicKey.findProgramAddressS
 
 // ---- instructions
 /** Création du coffre et des limites, signée par le propriétaire (le téléphone). */
-export function initIx({ owner, bot, oracle, collarBps, maxBaseAtoms, dailyBudget, refMantissa, refExponent }) {
+export function initIx({ owner, bot, oracle, collarBps, maxBaseAtoms, dailyBudget, refMantissa, refExponent, maxQuotePerTrade = dailyBudget }) {
   return ix([key(owner, true, true), key(configPda(owner), false, true), key(vaultPda(owner)), key(SystemProgram.programId)],
-    data('init', new PublicKey(bot).toBytes(), new PublicKey(oracle).toBytes(), u16(collarBps), u64(maxBaseAtoms), u64(dailyBudget), u32(refMantissa), i8(refExponent)));
+    data('init', new PublicKey(bot).toBytes(), new PublicKey(oracle).toBytes(), u16(collarBps), u64(maxBaseAtoms), u64(dailyBudget), u32(refMantissa), i8(refExponent), u64(maxQuotePerTrade)));
 }
 
 function tradeKeys({ bot, owner, market, mint, approver }) {
@@ -144,7 +144,7 @@ export function ed25519IxFromAttestation(att) {
   return new TransactionInstruction({ programId: ED25519_PROGRAM_ID, keys: [], data: toBuffer(raw) });
 }
 
-// ---- lecture du coffre (compte Config, 153 octets ; ordre des champs de lib.rs)
+// ---- lecture du coffre (compte Config, 161 octets ; ordre des champs de lib.rs)
 export function decodeConfig(d) {
   const b = d instanceof Uint8Array ? d : Uint8Array.from(d);
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -161,6 +161,7 @@ export function decodeConfig(d) {
     killed: b[143] === 1,
     vaultBump: b[144],
     requestNonce: Number(dv.getBigUint64(145, true)),
+    maxQuotePerTrade: b.length >= 161 ? dv.getBigUint64(153, true) : null,
   };
 }
 

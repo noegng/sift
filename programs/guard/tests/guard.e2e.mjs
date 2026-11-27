@@ -110,8 +110,8 @@ const mClean = await newMarket(clean), mPrint = await newMarket(printable), mFre
 
 // ---- coffre : bande ±5 %, 2 tokens max par ordre, budget du jour 350 USDC, référence 100e-3
 const DAILY = 350e6;
-await send('init (oracle, bande 5 %, max 2, budget 350 USDC/jour)', [ix('init', Buffer.concat([
-  bot.publicKey.toBuffer(), oracle.publicKey.toBuffer(), u16(500), u64(2e9), u64(DAILY), u32(100), i8(-3),
+await send('init (oracle, bande 5 %, max 2 tokens et 150 USDC par ordre, 350 USDC/jour)', [ix('init', Buffer.concat([
+  bot.publicKey.toBuffer(), oracle.publicKey.toBuffer(), u16(500), u64(2e9), u64(DAILY), u32(100), i8(-3), u64(150e6),
 ]), [k(owner.publicKey, true, true), k(config, false, true), k(vault), k(SystemProgram.programId)])], [owner], 'OK');
 await send('financer le coffre PDA', [SystemProgram.transfer({ fromPubkey: owner.publicKey, toPubkey: vault, lamports: 0.2 * LAMPORTS_PER_SOL })], [owner]);
 const forward = (mIx) => ix('forward', Buffer.concat([u32(mIx.data.length), mIx.data]), [
@@ -174,7 +174,8 @@ await send('10. serveur trompé (vert) mais le créateur peut créer', [attest(o
 await send('11. serveur trompé (vert) mais le créateur peut geler', [attest(oracle, { mint: freezable, verdict: GREEN }), order('buy', mFreeze, freezable, 1e9, 99)], [bot], 'FreezeAuthorityActive');
 await send('12. mint qui n\'est pas celui du marché', [attest(oracle, { mint: printable, verdict: GREEN }), order('buy', mClean, printable, 1e9, 99)], [bot], 'MintMarketMismatch');
 await send('13. +20 % au-dessus du prix attesté', [attest(oracle, { mint: clean, verdict: GREEN, mantissa: 100 }), order('buy', mClean, clean, 1e9, 120)], [bot], 'OutsideCollar');
-await send('14. au-dessus du plafond par ordre', [attest(oracle, { mint: clean, verdict: GREEN }), order('buy', mClean, clean, 3e9, 99)], [bot], 'TooBig');
+await send('14. au-dessus du plafond par ordre (3 tokens)', [attest(oracle, { mint: clean, verdict: GREEN }), order('buy', mClean, clean, 3e9, 99)], [bot], 'TooBig');
+await send('14b. 1,6 token à 0,099 = 158 USDC > 150 USDC par ordre', [attest(oracle, { mint: clean, verdict: GREEN }), order('buy', mClean, clean, 1.6e9, 99)], [bot], 'TooBig');
 const spoof = attest(oracle, { mint: clean, verdict: GREEN });
 spoof.data.writeUInt16LE(0, 8); // public_key_instruction_index → autre instruction
 await send('15. Ed25519 qui pointe vers une autre instruction', [spoof, order('buy', mClean, clean, 1e9, 99)], [bot], 'BadAttestation');

@@ -71,6 +71,7 @@ pub mod guard {
         daily_budget: u64,
         ref_mantissa: u32,
         ref_exponent: i8,
+        max_quote_per_trade: u64,
     ) -> Result<()> {
         let c = &mut ctx.accounts.config;
         c.owner = ctx.accounts.owner.key();
@@ -83,6 +84,7 @@ pub mod guard {
         c.ref_exponent = ref_exponent;
         c.killed = false;
         c.vault_bump = ctx.bumps.vault;
+        c.max_quote_per_trade = max_quote_per_trade;
         Ok(())
     }
 
@@ -113,6 +115,7 @@ pub mod guard {
         check_collar(ctx.accounts.config.collar_bps, price_mantissa, price_exponent, a.price_mantissa, a.price_exponent)?;
 
         let notional = quote_notional(base_atoms, price_mantissa, price_exponent)?;
+        require!(notional <= ctx.accounts.config.max_quote_per_trade, G::TooBig);
         charge_budget(&mut ctx.accounts.config, notional, now)?;
         let a_ = &ctx.accounts;
         place_order(&a_.vault, &a_.market, &a_.system_program, &a_.manifest_program, &a_.config, base_atoms, price_mantissa, price_exponent, true)?;
@@ -169,6 +172,7 @@ pub mod guard {
         // Une demande n'a de sens que pour l'ambre : le vert s'exécute, le rouge ne s'exécute jamais.
         require!(a.verdict == VERDICT_AMBER, G::NotAmberVerdict);
         check_collar(ctx.accounts.config.collar_bps, price_mantissa, price_exponent, a.price_mantissa, a.price_exponent)?;
+        require!(quote_notional(base_atoms, price_mantissa, price_exponent)? <= ctx.accounts.config.max_quote_per_trade, G::TooBig);
 
         let nonce = ctx.accounts.config.request_nonce;
         let r = &mut ctx.accounts.request;
@@ -213,6 +217,7 @@ pub mod guard {
         check_collar(c.collar_bps, r.price_mantissa, r.price_exponent, r.price_mantissa, r.price_exponent)?;
 
         let notional = quote_notional(r.base_atoms, r.price_mantissa, r.price_exponent)?;
+        require!(notional <= ctx.accounts.config.max_quote_per_trade, G::TooBig);
         charge_budget(&mut ctx.accounts.config, notional, now)?;
         let (mint, base_atoms, price_mantissa, price_exponent, nonce, verdict) =
             (r.mint, r.base_atoms, r.price_mantissa, r.price_exponent, r.nonce, r.verdict);
@@ -449,6 +454,8 @@ pub struct Config {
     pub vault_bump: u8,
     /// Compteur des demandes d'achat, pour dériver une adresse unique par demande.
     pub request_nonce: u64,
+    /// Plafond par ordre en atomes de quote (le mandat « 0,5 SOL par coin » est un plafond en valeur).
+    pub max_quote_per_trade: u64,
 }
 
 /// Demande d'achat ambre en attente du propriétaire.
