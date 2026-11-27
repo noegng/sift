@@ -1,0 +1,16 @@
+{
+  "name": "@sift/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sift : monde de démo (répliques, teneur de marché, coffre) et agent (scripté ou LLM)",
+  "scripts": {
+    "world": "node src/world.mjs",
+    "agent": "node src/agent.mjs"
+  },
+  "dependencies": {
+    "@cks-systems/manifest-sdk": "^0.2.38",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0"
+  }
+}
