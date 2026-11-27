@@ -1,0 +1,27 @@
+{
+  "_doc": "Attestation v1 — fixture partagée. Voir ../ATTESTATION.md. Généré par fixtures/gen.mjs.",
+  "messageLen": 115,
+  "fields": {
+    "config": "8HXDeKCqyEoQ7mbtXkiEDVcQGAJpagw5juKsnJXzT3Fw",
+    "mint": "So11111111111111111111111111111111111111112",
+    "verdict": 2,
+    "reasonsHash": "750a681ec51f55a7857c1d593f1af81d212cdb34ab535dc8874e2b164de2d5eb",
+    "priceMantissa": 214000,
+    "priceExponent": -2,
+    "expiresAt": 1764270120
+  },
+  "reasons": [
+    {
+      "code": "ORGANIC_SHARE_LOW",
+      "value": 0.0024,
+      "text": "0,24 % du volume d'achat est organique"
+    },
+    {
+      "code": "MINT_AUTHORITY_ACTIVE",
+      "value": true,
+      "text": "le créateur peut encore créer des tokens"
+    }
+  ],
+  "canonicalReasons": "[{\"code\":\"ORGANIC_SHARE_LOW\",\"value\":0.0024,\"text\":\"0,24 % du volume d'achat est organique\"},{\"code\":\"MINT_AUTHORITY_ACTIVE\",\"value\":true,\"text\":\"le créateur peut encore créer des tokens\"}]",
+  "messageHex": "53494654316c3d44de636e67d11fc4614355d78ab50056b4378597fcfb774fb138cf5bffca069b8857feab8184fb687f634618c035dac439dc1aeb3b5598a0f0000000000102750a681ec51f55a7857c1d593f1af81d212cdb34ab535dc8874e2b164de2d5ebf0430300fe28a0286900000000"
+}

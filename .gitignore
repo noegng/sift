@@ -1,0 +1,17 @@
+# build
+target/
+node_modules/
+.anchor/
+test-ledger/
+.run/
+dist/
+# secrets : jamais de clé dans le dépôt
+.env
+.env.*
+!.env.example
+*.pem
+keys/
+# macOS
+.DS_Store
+# binaire tiers récupéré depuis devnet (scripts/fetch-manifest.sh), pas versionné
+programs/guard/programs/guard/tests/fixtures/manifest.so

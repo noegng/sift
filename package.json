@@ -1,0 +1,7 @@
+{
+  "name": "sift",
+  "private": true,
+  "type": "module",
+  "workspaces": ["services/*"],
+  "engines": { "node": ">=24" }
+}
