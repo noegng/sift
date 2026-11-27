@@ -1,0 +1,11 @@
+{
+  "name": "@sift/guard-client",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Client du programme guard : PDA, instructions, décodage du coffre, erreurs lisibles",
+  "exports": { ".": "./src/index.js" },
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "peerDependencies": { "@solana/web3.js": "^1.99.0" },
+  "devDependencies": { "@solana/web3.js": "^1.99.0" }
+}
