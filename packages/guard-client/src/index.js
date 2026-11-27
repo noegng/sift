@@ -112,8 +112,9 @@ export const approveBuyIx = ({ owner, market, mint, request }) => ix([
   key(request, false, true), key(SystemProgram.programId), key(MANIFEST_PROGRAM_ID),
 ], data('approve_buy'));
 export const cancelBuyIx = ({ owner, request }) => ix([key(owner, true, true), key(configPda(owner)), key(request, false, true)], data('cancel_buy'));
-/** Kill : bloque l'agent et annule les ordres donnés (numéros de séquence Manifest du coffre). */
-export const killIx = ({ owner, market, orderSeqNumbers = [] }) => ix([
+/** Kill : bloque l'agent et annule les ordres donnés (numéros de séquence Manifest du coffre).
+ *  Sans marché ni ordre : le programme pose seulement le drapeau (le compte marché est ignoré). */
+export const killIx = ({ owner, market = configPda(owner), orderSeqNumbers = [] }) => ix([
   key(owner, true), key(configPda(owner), false, true), key(vaultPda(owner), false, true), key(market, false, true),
   key(SystemProgram.programId), key(MANIFEST_PROGRAM_ID),
 ], data('kill', u32(orderSeqNumbers.length), ...orderSeqNumbers.map((s) => u64(s))));

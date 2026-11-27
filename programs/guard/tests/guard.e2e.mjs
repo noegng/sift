@@ -232,6 +232,10 @@ await mkt.reload(conn);
 check('    plus aucun ordre du coffre', mkt.openOrders().filter((o) => o.trader.equals(vault)).length === 0);
 await send('33. achat vert après le kill', [attest(oracle, { mint: clean, verdict: GREEN }), order('buy', mClean, clean, 0.1e9, 99)], [bot], 'Killed');
 await send('34. vente après le kill (l\'agent est arrêté)', [order('sell', mClean, clean, 0.1e9, 100)], [bot], 'Killed');
+await send('34b. lever puis KILL sans marché ni ordre (téléphone qui ne connaît aucun marché)', [ownerOnly('unkill'), ix('kill', vec([]), [
+  k(owner.publicKey, true), k(config, false, true), k(vault, false, true), k(config, false, true), k(SystemProgram.programId), k(MANIFEST),
+])], [owner], 'OK');
+await send('34c. achat vert après ce kill', [attest(oracle, { mint: clean, verdict: GREEN }), order('buy', mClean, clean, 0.05e9, 99)], [bot], 'Killed');
 await send('35. l\'agent tente de lever le kill', [ownerOnly('unkill', Buffer.alloc(0), bot)], [bot], 'ConstraintHasOne');
 await send('36. le propriétaire lève le kill', [ownerOnly('unkill')], [owner], 'OK');
 await send('37. achat vert après la levée', [attest(oracle, { mint: clean, verdict: GREEN }), order('buy', mClean, clean, 0.05e9, 99)], [bot], 'OK');

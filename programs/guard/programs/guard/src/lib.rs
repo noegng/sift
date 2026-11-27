@@ -244,7 +244,11 @@ pub mod guard {
             data.push(0);
         }
         data.extend_from_slice(&0u32.to_le_bytes());
-        cpi(&ctx.accounts.vault, &ctx.accounts.market, &ctx.accounts.system_program, &ctx.accounts.manifest_program, &ctx.accounts.config, data)?;
+        // Sans ordre à annuler, le kill ne fait que poser le drapeau : le bouton rouge doit marcher même si le
+        // téléphone ne connaît aucun marché (le compte `market` est alors ignoré).
+        if !order_seq_numbers.is_empty() {
+            cpi(&ctx.accounts.vault, &ctx.accounts.market, &ctx.accounts.system_program, &ctx.accounts.manifest_program, &ctx.accounts.config, data)?;
+        }
         emit!(KillSwitch { killed: true });
         Ok(())
     }
