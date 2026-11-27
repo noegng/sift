@@ -22,6 +22,7 @@ export interface VerdictNumbers {
   organicShare1h: number;
   /** Part des 10 plus gros wallets, en pourcentage (0-100), -1 si inconnue. */
   top10Pct: number;
+  /** Nombre de détenteurs (Jupiter `holderCount`), -1 si inconnu. */
   holders: number;
   /** true = le droit de création est RÉVOQUÉ (champ Jupiter `audit.mintAuthorityDisabled`). */
   mintAuthority: boolean;
@@ -72,6 +73,8 @@ export interface TokenMeta {
   isVerified: boolean;
   usdPrice: number;
   liquidity: number;
+  /** Mints devnet des répliques de ce coin (registre), pour que l'agent sache quoi trader. */
+  replicas?: string[];
 }
 
 export type FeedItem = Verdict & TokenMeta;
@@ -97,4 +100,51 @@ export interface Replica {
   /** Mint réel sur mainnet : c'est lui qui porte les données de risque. */
   realMint: string;
   createdAt: number;
+}
+
+// ---------------------------------------------------------------------------
+// Compléments du couloir L2 (hors contrat gelé : ne sont ni signés ni hachés).
+
+/** Détails d'affichage pour la fiche d'un coin (GET /token/:mint). */
+export interface TokenDetails {
+  organicScore: number | null;
+  organicScoreLabel: string | null;
+  numTraders1h: number | null;
+  numOrganicBuyers1h: number | null;
+  launchpad: string | null;
+  devMints: number | null;
+  tokenProgram: string | null;
+  decimals: number | null;
+  rugcheckScore: number | null;
+  lpLockedPct: number | null;
+  tags: string[];
+}
+
+export type TokenView = FeedItem & {
+  details: TokenDetails;
+  /** Phrase qui explique le verdict (anglais). */
+  summary: string;
+};
+
+export type FeedList = 'trending1h' | 'trending5m' | 'recent';
+
+export interface FeedCounts {
+  /** Memecoins uniquement (les actifs vérifiés sont comptés à part). */
+  green: number;
+  amber: number;
+  red: number;
+  /** Rouges repliés dans la liste (= red). */
+  hidden: number;
+  /** Actifs vérifiés par Jupiter, onglet à part. */
+  verified: number;
+}
+
+export interface FeedResponse {
+  list: FeedList;
+  /** Unix secondes. */
+  fetchedAt: number;
+  /** État de la liste Jupiter elle-même. */
+  source: SourceState;
+  counts: FeedCounts;
+  items: FeedItem[];
 }
