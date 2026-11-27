@@ -111,7 +111,8 @@ pub mod guard {
 
         let notional = quote_notional(base_atoms, price_mantissa, price_exponent)?;
         charge_budget(&mut ctx.accounts.config, notional, now)?;
-        place_order(&ctx, base_atoms, price_mantissa, price_exponent, true)?;
+        let a_ = &ctx.accounts;
+        place_order(&a_.vault, &a_.market, &a_.system_program, &a_.manifest_program, &a_.config, base_atoms, price_mantissa, price_exponent, true)?;
 
         emit!(Buy {
             mint,
@@ -139,7 +140,8 @@ pub mod guard {
             _ => (c.ref_mantissa, c.ref_exponent),
         };
         check_collar(c.collar_bps, price_mantissa, price_exponent, rm, re)?;
-        place_order(&ctx, base_atoms, price_mantissa, price_exponent, false)?;
+        let a_ = &ctx.accounts;
+        place_order(&a_.vault, &a_.market, &a_.system_program, &a_.manifest_program, &a_.config, base_atoms, price_mantissa, price_exponent, false)?;
 
         emit!(Sell { mint, base_atoms, price_mantissa, price_exponent });
         Ok(())
@@ -202,6 +204,7 @@ pub mod guard {
         require!(r.expires_at >= now, G::AttestationExpired);
         require!(r.verdict == VERDICT_AMBER, G::NotAmberVerdict);
         // L'état on-chain a pu changer entre la demande et le pouce : on revérifie.
+        require!(ctx.accounts.mint.key() == r.mint, G::AttestationMintMismatch);
         check_mint_is_market_base(&ctx.accounts.market, &r.mint)?;
         check_mint_authorities(&ctx.accounts.mint)?;
         check_collar(c.collar_bps, r.price_mantissa, r.price_exponent, r.price_mantissa, r.price_exponent)?;
@@ -210,7 +213,8 @@ pub mod guard {
         charge_budget(&mut ctx.accounts.config, notional, now)?;
         let (mint, base_atoms, price_mantissa, price_exponent, nonce, verdict) =
             (r.mint, r.base_atoms, r.price_mantissa, r.price_exponent, r.nonce, r.verdict);
-        place_order(&ctx, base_atoms, price_mantissa, price_exponent, true)?;
+        let a_ = &ctx.accounts;
+        place_order(&a_.vault, &a_.market, &a_.system_program, &a_.manifest_program, &a_.config, base_atoms, price_mantissa, price_exponent, true)?;
 
         emit!(BuyApproved { mint, base_atoms, price_mantissa, price_exponent, verdict, nonce });
         Ok(())
@@ -233,14 +237,14 @@ pub mod guard {
         }
         data.extend_from_slice(&0u32.to_le_bytes());
         cpi(&ctx.accounts.vault, &ctx.accounts.market, &ctx.accounts.system_program, &ctx.accounts.manifest_program, &ctx.accounts.config, data)?;
-        emit!(Kill { killed: true });
+        emit!(KillSwitch { killed: true });
         Ok(())
     }
 
     /// Levée du kill, propriétaire seul : l'agent peut de nouveau trader.
     pub fn unkill(ctx: Context<OwnerOnly>) -> Result<()> {
         ctx.accounts.config.killed = false;
-        emit!(Kill { killed: false });
+        emit!(KillSwitch { killed: false });
         Ok(())
     }
 
@@ -366,7 +370,10 @@ fn charge_budget(c: &mut Config, notional: u64, now: i64) -> Result<()> {
     Ok(())
 }
 
-fn place_order(ctx: &Context<Trade>, base_atoms: u64, price_mantissa: u32, price_exponent: i8, is_bid: bool) -> Result<()> {
+#[allow(clippy::too_many_arguments)]
+fn place_order<'info>(vault: &UncheckedAccount<'info>, market: &UncheckedAccount<'info>, sys: &Program<'info, System>,
+                      manifest: &UncheckedAccount<'info>, c: &Config, base_atoms: u64, price_mantissa: u32,
+                      price_exponent: i8, is_bid: bool) -> Result<()> {
     let mut data = vec![BATCH_UPDATE, 0];
     data.extend_from_slice(&0u32.to_le_bytes());
     data.extend_from_slice(&1u32.to_le_bytes());
@@ -376,8 +383,7 @@ fn place_order(ctx: &Context<Trade>, base_atoms: u64, price_mantissa: u32, price
     data.push(is_bid as u8);
     data.extend_from_slice(&0u32.to_le_bytes());
     data.push(0);
-    cpi(&ctx.accounts.vault, &ctx.accounts.market, &ctx.accounts.system_program, &ctx.accounts.manifest_program,
-        &ctx.accounts.config, data)
+    cpi(vault, market, sys, manifest, c, data)
 }
 
 fn cpi<'info>(vault: &UncheckedAccount<'info>, market: &UncheckedAccount<'info>, sys: &Program<'info, System>,
@@ -625,7 +631,7 @@ pub struct BuyCancelled {
 
 /// `kill` et `unkill` partagent le même événement : `killed` dit dans quel état on est.
 #[event]
-pub struct Kill {
+pub struct KillSwitch {
     pub killed: bool,
 }
 

@@ -7,7 +7,7 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-guard_attest = "51jmHzt9JQS6hYfqMoYozdTh2BW3MoeuSwQmuSLtE8s2"
+guard = "6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m"
 
 [provider]
 cluster = "localnet"
