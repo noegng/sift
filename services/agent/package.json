@@ -9,6 +9,7 @@
     "agent": "node src/agent.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@cks-systems/manifest-sdk": "^0.2.38",
     "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.99.0"
