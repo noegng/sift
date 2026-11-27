@@ -10,7 +10,10 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Keypair, PublicKey, SystemProgram, TransactionInstruction } from '@solana/web3.js';
-import { AuthorityType, createMint, getOrCreateAssociatedTokenAccount, mintTo, setAuthority } from '@solana/spl-token';
+import {
+  AuthorityType, MINT_SIZE, TOKEN_PROGRAM_ID, createAssociatedTokenAccountIdempotentInstruction, createInitializeMint2Instruction,
+  createMintToInstruction, createSetAuthorityInstruction, getAssociatedTokenAddressSync, getMinimumBalanceForRentExemptMint,
+} from '@solana/spl-token';
 import { configPda, decodeConfig, fundIx, initIx, vaultPda, MANIFEST_PROGRAM_ID } from '../../../packages/guard-client/src/index.js';
 import { IS_LOCAL, RPC, conn, ensureSol, loadKey, priceToManifest, send, writeJson } from './chain.mjs';
 
@@ -28,6 +31,13 @@ const owner = ownerKey ? ownerKey.publicKey : new PublicKey(process.env.OWNER_PU
 const oracle = new PublicKey(process.env.ORACLE_PUBKEY ?? cfg.oraclePubkey ?? (() => { throw new Error('ORACLE_PUBKEY manquant (clé publique du serveur de risque)'); })());
 const config = configPda(owner), vault = vaultPda(owner);
 
+const mintRent = await getMinimumBalanceForRentExemptMint(conn);
+const newMintIxs = (mint, decimals, freeze) => [
+  SystemProgram.createAccount({ fromPubkey: payer.publicKey, newAccountPubkey: mint.publicKey, space: MINT_SIZE, lamports: mintRent, programId: TOKEN_PROGRAM_ID }),
+  createInitializeMint2Instruction(mint.publicKey, decimals, payer.publicKey, freeze),
+];
+const ataOf = (mint, owner) => getAssociatedTokenAddressSync(mint, owner, true);
+const ataIx = (mint, owner) => createAssociatedTokenAccountIdempotentInstruction(payer.publicKey, ataOf(mint, owner), owner, mint);
 const step = (label, r) => {
   console.log(`${r.ok ? 'OK  ' : 'ÉCHEC'} ${label}${r.cu ? `  (${r.cu} CU)` : ''}${r.ok ? '' : `  → ${r.error?.name}: ${r.error?.message}`}`);
   if (!r.ok) throw new Error(`étape échouée : ${label}`);
@@ -57,7 +67,13 @@ for (const k of [maker.publicKey, bot.publicKey]) await ensureSol(k, IS_LOCAL ? 
 if (ownerKey) await ensureSol(owner, IS_LOCAL ? 5 : 0.1, payer);
 
 // 1. « USDC » de test : 6 décimales, autorité = payeur (sert à alimenter le teneur de marché et le coffre)
-const quote = cfg.quoteMint ? new PublicKey(cfg.quoteMint) : await createMint(conn, payer, payer.publicKey, null, QUOTE_DECIMALS);
+let quote;
+if (cfg.quoteMint) quote = new PublicKey(cfg.quoteMint);
+else {
+  const q = Keypair.generate();
+  step('USDC de test (mint)', await send(newMintIxs(q, QUOTE_DECIMALS, null), [payer, q]));
+  quote = q.publicKey;
+}
 console.log(`USDC de test : ${quote.toBase58()}`);
 
 // 2. Coffre : créé ici si on a la clé du propriétaire, sinon par le téléphone
@@ -75,20 +91,25 @@ if (!c.oracle.equals(oracle)) console.log(`ATTENTION : le coffre attend l'oracle
 await ensureSol(vault, IS_LOCAL ? 1 : 0.1, payer); // loyer des sièges Manifest payé par le coffre
 
 // 3. Répliques
-const vaultQuote = await getOrCreateAssociatedTokenAccount(conn, payer, quote, vault, true);
-const makerQuote = await getOrCreateAssociatedTokenAccount(conn, payer, quote, maker.publicKey);
+step('comptes USDC du coffre et du teneur de marché', await send([ataIx(quote, vault), ataIx(quote, maker.publicKey)], [payer]));
+const vaultQuote = { address: ataOf(quote, vault) }, makerQuote = { address: ataOf(quote, maker.publicKey) };
 const replicas = [];
 for (const r of cfg.replicas) {
   const dec = r.decimals ?? 6;
-  const mint = await createMint(conn, payer, payer.publicKey, r.freezeAuthorityActive ? payer.publicKey : null, dec);
+  const mintKp = Keypair.generate();
+  const mint = mintKp.publicKey;
   const { mantissa, exponent } = priceToManifest(r.priceUsd, dec, QUOTE_DECIMALS);
   // le teneur de marché reçoit de quoi vendre ~ inventoryUsd, puis le créateur renonce (sauf si le vrai coin ne l'a pas fait)
   const inventoryUsd = cfg.makerInventoryUsd ?? 2000;
   const baseInventory = BigInt(Math.round((inventoryUsd / r.priceUsd) * 10 ** dec));
-  const makerBase = await getOrCreateAssociatedTokenAccount(conn, payer, mint, maker.publicKey);
-  await mintTo(conn, payer, mint, makerBase.address, payer, baseInventory);
-  if (!r.mintAuthorityActive) await setAuthority(conn, payer, mint, payer, AuthorityType.MintTokens, null);
-  await mintTo(conn, payer, quote, makerQuote.address, payer, BigInt(inventoryUsd * 10 ** QUOTE_DECIMALS));
+  const makerBase = { address: ataOf(mint, maker.publicKey) };
+  step(`${r.symbol} : mint réplique, inventaire du teneur de marché${r.mintAuthorityActive ? '' : ', le créateur renonce'}`, await send([
+    ...newMintIxs(mintKp, dec, r.freezeAuthorityActive ? payer.publicKey : null),
+    ataIx(mint, maker.publicKey),
+    createMintToInstruction(mint, makerBase.address, payer.publicKey, baseInventory),
+    ...(r.mintAuthorityActive ? [] : [createSetAuthorityInstruction(mint, payer.publicKey, AuthorityType.MintTokens, null)]),
+    createMintToInstruction(quote, makerQuote.address, payer.publicKey, BigInt(inventoryUsd * 10 ** QUOTE_DECIMALS)),
+  ], [payer, mintKp]));
 
   const mk = Keypair.generate();
   step(`${r.symbol} : marché Manifest (réplique de ${r.realMint.slice(0, 6)}…)`, await send([
@@ -109,8 +130,8 @@ for (const r of cfg.replicas) {
 
   // 4. Coffre : siège + dépôt de quote via `fund` (sans permission ; le payeur signe, pas le propriétaire)
   const perMarket = BigInt(Math.round((cfg.vaultUsdPerMarket ?? 100) * 10 ** QUOTE_DECIMALS));
-  await mintTo(conn, payer, quote, vaultQuote.address, payer, perMarket);
   step(`${r.symbol} : fund ClaimSeat + Deposit ${cfg.vaultUsdPerMarket ?? 100} USDC (coffre)`, await send([
+    createMintToInstruction(quote, vaultQuote.address, payer.publicKey, perMarket),
     fundIx({ payer: payer.publicKey, owner, manifestIx: M.createClaimSeatInstruction({ payer: vault, market }) }),
     fundIx({ payer: payer.publicKey, owner, manifestIx: depositIx(vault, market, vaultQuote.address, quote, perMarket) }),
   ], [payer]));
