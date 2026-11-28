@@ -31,12 +31,14 @@ export function Atmosphere() {
 
 export function Grain() {
   if (Platform.OS === 'web') return null
+  // ImageBackground passe pointerEvents à l'image, pas à son conteneur : la vue englobante laisse passer les touchers.
   return (
-    <ImageBackground
-      pointerEvents="none"
-      source={require('@/assets/images/grain.png')}
-      resizeMode="repeat"
-      style={[StyleSheet.absoluteFill, { opacity: 0.55 }]}
-    />
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: 0.55 }]}>
+      <ImageBackground
+        source={require('@/assets/images/grain.png')}
+        resizeMode="repeat"
+        style={StyleSheet.absoluteFill}
+      />
+    </View>
   )
 }
