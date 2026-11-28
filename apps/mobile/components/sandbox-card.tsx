@@ -6,6 +6,7 @@ import { useMobileWallet } from '@wallet-ui/react-native-web3js'
 import { useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { ActionButton, ExplorerLink, Kicker } from '@/components/sift-ui'
+import { Slider } from '@/components/slider'
 import { appStyles, colors } from '@/constants/app-styles'
 import { useHealth } from '@/hooks/use-guard'
 import { api } from '@/lib/api'
@@ -37,6 +38,10 @@ export function SandboxCard() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const starting = useRef(false)
+  // Limites du coffre, réglées au curseur avant la création.
+  const [perTrade, setPerTrade] = useState(25)
+  const [daily, setDaily] = useState(100)
+  const [collar, setCollar] = useState(5)
 
   function mark(key: string, state: StepState, patch: Partial<Step> = {}) {
     setSteps((prev) => prev.map((s) => (s.key === key ? { ...s, state, ...patch } : s)))
@@ -67,7 +72,15 @@ export function SandboxCard() {
       const existing = await connection.getAccountInfo(configPda(kp.publicKey))
       if (!existing) {
         mark('vault', 'run')
-        const sig = await createSandboxVault({ connection, keypair: kp, bot, oracle })
+        const sig = await createSandboxVault({
+          connection,
+          keypair: kp,
+          bot,
+          oracle,
+          collarBps: Math.round(collar * 100),
+          perTradeUsd: perTrade,
+          dailyUsd: daily,
+        })
         mark('vault', 'ok', { sig })
       } else {
         mark('vault', 'ok', { detail: 'already on devnet' })
@@ -166,7 +179,47 @@ export function SandboxCard() {
       ) : null}
 
       {!started ? (
-        <ActionButton title={busy ? 'Starting…' : 'Start my vault'} tone="accent" iconGlyph="⚡" big onPress={start} />
+        <>
+          <View style={{ gap: 14, marginTop: 2 }}>
+            <Slider
+              label="MAX PER TRADE"
+              value={perTrade}
+              min={5}
+              max={Math.min(50, daily)}
+              step={1}
+              onChange={setPerTrade}
+              format={(v) => `$${v}`}
+            />
+            <Slider
+              label="DAILY BUDGET"
+              value={daily}
+              min={25}
+              max={200}
+              step={5}
+              onChange={(v) => {
+                setDaily(v)
+                setPerTrade((p) => Math.min(p, v))
+              }}
+              format={(v) => `$${v}`}
+            />
+            <Slider
+              label="PRICE COLLAR"
+              value={collar}
+              min={1}
+              max={10}
+              step={0.5}
+              onChange={setCollar}
+              format={(v) => `±${v}%`}
+            />
+          </View>
+          <ActionButton
+            title={busy ? 'Starting…' : 'Start my vault'}
+            tone="accent"
+            iconGlyph="⚡"
+            big
+            onPress={start}
+          />
+        </>
       ) : (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
