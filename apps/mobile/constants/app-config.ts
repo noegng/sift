@@ -3,11 +3,12 @@ import { SolanaCluster } from '@wallet-ui/react-native-web3js'
 import { Platform } from 'react-native'
 
 // Valeurs lues à la compilation (variables EXPO_PUBLIC_*, intégrées au bundle JS).
-// 10.0.2.2 = la machine hôte vue depuis l'émulateur Android ; sur le web (même origine /mobile), window.location.origin.
+// Sur le web (même origine /mobile) → window.location.origin ; sur Android natif → le serveur public Railway par défaut
+// (modifiable dans Vault > Settings pour pointer vers un serveur local 10.0.2.2:8797 ou 192.168.x.x:8797).
 const DEFAULT_API =
   Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin
     ? window.location.origin
-    : 'http://10.0.2.2:8787'
+    : 'https://sift-production-c7cc33c9.up.railway.app'
 
 export class AppConfig {
   static name = 'Sift'

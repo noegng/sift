@@ -6,8 +6,9 @@ On Solana, memecoin volume and holder counts are manufactured: bundled supply he
 
 - **Program (devnet):** [`6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m`](https://explorer.solana.com/address/6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m?cluster=devnet)
 - **IDL:** published on devnet (the explorer decodes every instruction) and in `programs/guard/idl/guard.json`
-- **Live demo:** https://sift-production-c7cc33c9.up.railway.app (devnet, live mainnet data)
-- **Android app (Seeker):** `sift.apk` in the [latest release](https://github.com/noegng/sift/releases/latest)
+- **Live demo (Web Console):** https://sift-production-c7cc33c9.up.railway.app (devnet, live mainnet data)
+- **Mobile App in Browser (iOS / Android / Desktop, no install):** https://sift-production-c7cc33c9.up.railway.app/mobile/
+- **Android APK (Solana Mobile Seeker / MWA):** `sift.apk` in the [latest release](https://github.com/noegng/sift/releases/latest)
 - **Video:** _link added after recording_
 
 ## What a judge can check in 3 minutes
@@ -18,11 +19,13 @@ On Solana, memecoin volume and holder counts are manufactured: bundled supply he
 5. Open a coin and press **Inspect the attestation**: the page shows the 115 bytes field by field (`SIFT1 | config | mint | verdict | reasons_hash | price | expiry`) and verifies the SHA-256 of the canonical reasons and the Ed25519 signature **in your browser** (WebCrypto).
 6. Read the agent journal: every buy, sell, approval request and refusal, each with its transaction; click one to replay the checkpoint.
 
-### On a phone (Seeker track), about 3 minutes
-1. Install the APK (GitHub release) and a devnet wallet (Solana Mobile's Fake Wallet works); get a little devnet SOL.
-2. **Vault → Connect wallet → Sign & create vault**: your vault is created by your wallet (Mobile Wallet Adapter), with the demo agent and oracle keys pre-filled.
-3. **Try the agent**: the demo funds your vault on devnet replica markets and the agent trades for you: a green buy, an amber request, and the booby-trapped coin refused on-chain (the phone vibrates).
-4. **Approvals**: approve or reject the amber buy with one signature. **Kill**: stop the agent, then lift it.
+### On a phone (Seeker track), about 1–3 minutes
+- **Option A — Zero install (any phone / browser, 15 seconds):** Open `/mobile/` on the live URL (or `http://<your-mac-lan-ip>:8797/mobile/` on local Wi-Fi), go to **Vault → Inspect Live Demo Vault (1-tap)**. It loads the real devnet vault on-chain without needing a wallet or devnet SOL, shows the live mandate and pending amber `BuyRequest` accounts, and lets you trigger real devnet agent transactions (**Replay Attack**, **Green Buy**, **Amber Request**, **Exit**).
+- **Option B — Full MWA signing on Android / Solana Mobile Seeker (~3 minutes):**
+  1. Install the standalone APK (`app-release.apk` / GitHub release — connects to the public Railway server out of the box) and a devnet MWA wallet (Seed Vault on Seeker, or Solana Mobile's Fake Wallet); get a little devnet SOL.
+  2. **Vault → Connect MWA Wallet → Sign & create vault** (or tap **Inspect Live Demo Vault** first to explore without SOL).
+  3. **Test the on-chain guard**: run single scenarios or the 3-step demo; the booby-trapped coin is refused on-chain (the phone vibrates).
+  4. **Approvals**: approve or reject the amber buy with one MWA signature. **Kill**: stop the agent, then lift it.
 
 ### Proof transactions on devnet
 | What | Transaction |
