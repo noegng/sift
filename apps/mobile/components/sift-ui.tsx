@@ -237,12 +237,36 @@ export function KV({ k, v, color }: { k: string; v: ReactNode; color?: string })
   )
 }
 
-export function Banner({ tone, children }: PropsWithChildren<{ tone: 'red' | 'amber' | 'green' | 'muted' }>) {
+/** Encart d'information (erreur, indisponibilité, garde-fou) : même langage blueprint que la notification de refus. */
+export function Banner({
+  tone,
+  children,
+  title,
+}: PropsWithChildren<{ tone: 'red' | 'amber' | 'green' | 'muted'; title?: string }>) {
   const c =
     tone === 'red' ? colors.red : tone === 'amber' ? colors.amber : tone === 'green' ? colors.green : colors.muted
+  const label =
+    title ?? (tone === 'red' ? 'BLOCKED' : tone === 'amber' ? 'ATTENTION' : tone === 'green' ? 'OK' : 'NOTE')
   return (
-    <View style={{ backgroundColor: c + '1A', borderColor: c + '66', borderRadius: 14, borderWidth: 1, padding: 12 }}>
-      <Text style={{ color: c, fontSize: 13, lineHeight: 18 }}>{children}</Text>
+    <View
+      style={{
+        backgroundColor: '#111214',
+        borderColor: '#2C2D33',
+        borderRadius: 12,
+        borderWidth: 1,
+        flexDirection: 'row',
+        overflow: 'hidden',
+      }}
+    >
+      <View style={{ backgroundColor: c, width: 2 }} />
+      <View style={{ flex: 1, gap: 3, padding: 12 }}>
+        <Text style={{ color: c, fontFamily: 'monospace', fontSize: 9.5, fontWeight: '700', letterSpacing: 1.1 }}>
+          {label}
+        </Text>
+        <Text style={{ color: colors.text, fontFamily: 'Archivo_400Regular', fontSize: 13, lineHeight: 18 }}>
+          {children}
+        </Text>
+      </View>
     </View>
   )
 }
@@ -431,19 +455,47 @@ export function ActionButton({
         )}
       </AnimatedPressable>
       {result ? (
-        result.ok ? (
-          <View style={appStyles.row}>
-            <Text style={appStyles.textSuccess}>{result.text}</Text>
-            {result.signature ? (
+        <View
+          style={{
+            backgroundColor: '#111214',
+            borderColor: '#2C2D33',
+            borderRadius: 10,
+            borderWidth: 1,
+            flexDirection: 'row',
+            overflow: 'hidden',
+          }}
+        >
+          <View style={{ backgroundColor: result.ok ? colors.green : colors.red, width: 2 }} />
+          <View style={{ flex: 1, gap: 3, paddingHorizontal: 10, paddingVertical: 8 }}>
+            <Text
+              style={{
+                color: result.ok ? colors.green : colors.red,
+                fontFamily: 'monospace',
+                fontSize: 9.5,
+                fontWeight: '700',
+                letterSpacing: 1.1,
+              }}
+            >
+              {result.ok ? 'CONFIRMED ON DEVNET' : 'REFUSED BY THE PROGRAM'}
+            </Text>
+            <Text
+              style={{
+                color: result.ok ? colors.text : colors.red,
+                fontFamily: 'Archivo_400Regular',
+                fontSize: 12.5,
+                lineHeight: 17,
+              }}
+            >
+              {result.text}
+            </Text>
+            {result.ok && result.signature ? (
               <ExplorerLink
                 url={`https://explorer.solana.com/tx/${result.signature}?cluster=devnet`}
                 label="View on Explorer ↗"
               />
             ) : null}
           </View>
-        ) : (
-          <Text style={appStyles.textDanger}>{result.text}</Text>
-        )
+        </View>
       ) : null}
     </View>
   )
