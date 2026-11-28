@@ -112,6 +112,24 @@ function readable(errOrLogs: unknown, fallback: string) {
  * Construit la transaction, la simule (erreur lisible AVANT d'ouvrir le wallet),
  * la fait signer et envoyer par le wallet (MWA), puis attend la confirmation.
  */
+/** Réessaie une opération réseau : au retour du wallet (MWA), Android peut couper le réseau de l'app un court instant
+ *  (vu en test : UnknownHostException juste après la signature). Une transaction signée reste valide jusqu'à
+ *  l'expiration de son blockhash : la renvoyer est sans risque (même signature). */
+export async function withNetworkRetry<T>(fn: () => Promise<T>, tries = 6, delayMs = 1500): Promise<T> {
+  let last: unknown
+  for (let i = 0; i < tries; i++) {
+    try {
+      return await fn()
+    } catch (e) {
+      last = e
+      const msg = e instanceof Error ? e.message : String(e)
+      if (!/UnknownHost|Network request failed|fetch failed|timed? ?out|ECONN|429/i.test(msg)) throw e
+      await new Promise((r) => setTimeout(r, delayMs))
+    }
+  }
+  throw last
+}
+
 export async function sendWithWallet(
   connection: Connection,
   payer: PublicKey,
@@ -146,12 +164,12 @@ export async function sendWithWallet(
   }
   // Confirmation par interrogation (pas de websocket : le RPC public du devnet les limite aussi).
   for (;;) {
-    const st = (await connection.getSignatureStatuses([signature])).value[0]
+    const st = (await withNetworkRetry(() => connection.getSignatureStatuses([signature]))).value[0]
     if (st?.err) {
       throw new GuardTxError(readable(st.err, `Transaction failed: ${JSON.stringify(st.err)}`), [], signature)
     }
     if (st && (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized')) return signature
-    if ((await connection.getBlockHeight('confirmed')) > latest.lastValidBlockHeight) {
+    if ((await withNetworkRetry(() => connection.getBlockHeight('confirmed'))) > latest.lastValidBlockHeight) {
       throw new GuardTxError('The transaction expired before confirmation. Try again.', [], signature)
     }
     await new Promise((r) => setTimeout(r, 1500))

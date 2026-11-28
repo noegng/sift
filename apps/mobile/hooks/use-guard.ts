@@ -15,6 +15,7 @@ import {
   findMarketsForMint,
   isPubkey,
   sendWithWallet,
+  withNetworkRetry,
 } from '@/lib/guard'
 import { useJournal } from '@/providers/journal-provider'
 import { accountKey } from '@/lib/account-key'
@@ -82,7 +83,8 @@ export function useGuardActions() {
       // wallet sur le RPC public du devnet, qui limite le débit (vu en test : -4 « transactions not submitted »).
       const sig = await sendWithWallet(connection, owner, ixs, async (tx) => {
         const signed = await signTransaction(tx)
-        return connection.sendRawTransaction(signed.serialize(), { skipPreflight: true, maxRetries: 5 })
+        const raw = signed.serialize()
+        return withNetworkRetry(() => connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 5 }))
       })
       await qc.invalidateQueries({ queryKey: ['vault'] })
       await qc.invalidateQueries({ queryKey: ['requests'] })
