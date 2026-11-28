@@ -355,6 +355,7 @@ export function ActionButton({
   disabled,
   big,
   iconGlyph,
+  quietSuccess,
 }: {
   title: string
   onPress: () => Promise<string | void>
@@ -362,6 +363,9 @@ export function ActionButton({
   disabled?: boolean
   big?: boolean
   iconGlyph?: string
+  /** Pas de badge « Confirmed on devnet » au succès : l'appelant affiche lui-même le vrai résultat (un scénario
+   * peut finir par un REFUS on-chain, qui n'est pas une erreur de l'appel). Les erreurs restent affichées. */
+  quietSuccess?: boolean
 }) {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<ActionResult | null>(null)
@@ -384,6 +388,7 @@ export function ActionButton({
     setResult(null)
     try {
       const sig = await onPress()
+      if (quietSuccess) return
       setResult(sig ? { ok: true, text: 'Confirmed on devnet', signature: sig } : { ok: true, text: 'Done' })
     } catch (e) {
       setResult({ ok: false, text: formatError(e) })

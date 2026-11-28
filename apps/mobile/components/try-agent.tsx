@@ -132,23 +132,23 @@ export function TryAgentCard() {
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <ActionButton title="Replay Attack" tone="red" iconGlyph="✕" onPress={() => runScenario('attack')} />
+          <ActionButton title="Replay Attack" tone="red" iconGlyph="✕" onPress={() => runScenario('attack')} quietSuccess />
         </View>
         <View style={{ flex: 1 }}>
-          <ActionButton title="Green Buy" tone="accent" iconGlyph="✓" onPress={() => runScenario('green')} />
+          <ActionButton title="Green Buy" tone="accent" iconGlyph="✓" onPress={() => runScenario('green')} quietSuccess />
         </View>
       </View>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <ActionButton title="Amber Request" tone="amber" iconGlyph="…" onPress={() => runScenario('amber')} />
+          <ActionButton title="Amber Request" tone="amber" iconGlyph="…" onPress={() => runScenario('amber')} quietSuccess />
         </View>
         <View style={{ flex: 1 }}>
-          <ActionButton title="Exit (Sell)" tone="muted" iconGlyph="↗" onPress={() => runScenario('exit')} />
+          <ActionButton title="Exit (Sell)" tone="muted" iconGlyph="↗" onPress={() => runScenario('exit')} quietSuccess />
         </View>
       </View>
 
-      {!isDemo ? <ActionButton title="Fund & run the full demo (~1 min)" tone="muted" onPress={runFullTry} /> : null}
+      {!isDemo ? <ActionButton title="Fund & run the full demo (~1 min)" tone="muted" onPress={runFullTry} quietSuccess /> : null}
 
       {pending ? (
         <ActionButton

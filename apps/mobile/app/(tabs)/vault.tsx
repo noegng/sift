@@ -264,7 +264,7 @@ function VaultHeroPanel({ killed, onToggleTry }: { killed: boolean; onToggleTry:
       {/* Deux boutons Pill côte à côte (Stocks.ai Frame 1:91 Deposit / Withdraw) */}
       <View style={{ flexDirection: 'row', gap: 11, marginTop: 6, width: '100%' }}>
         <View style={{ flex: 1 }}>
-          <ActionButton title="Try the agent" tone="muted" onPress={async () => onToggleTry()} />
+          <ActionButton title="Try the agent" tone="muted" onPress={async () => onToggleTry()} quietSuccess />
         </View>
         <View style={{ flex: 1 }}>
           {killed ? (
