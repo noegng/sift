@@ -13,20 +13,22 @@ const txUrl = (sig) => `https://explorer.solana.com/tx/${sig}?cluster=${CFG.clus
 const BADGE = ['Agent can buy', 'You decide', 'Refused'];
 let list = 'recent', selectedMint = null;
 
+// Dans l'ordre exact de `buy` (programs/guard/src/lib.rs) : kill, lecture du mint, attestation, verdict, limites, ordre.
 const STATIONS = [
-  { t: 'Agent signs', p: 'The agent key can only ask the program to buy or sell.', who: 'agent' },
+  { t: 'Agent signs', p: 'The agent key can only ask the program to buy or sell. A killed vault stops here.', who: 'agent' },
+  { t: 'Mint read on-chain', p: 'No mint or freeze authority, no Token-2022 trap. The server cannot fake this.', who: 'program' },
   { t: 'Signed attestation', p: 'Ed25519 signature from the risk oracle, for this vault and this coin, under two minutes old.', who: 'program' },
   { t: 'Verdict', p: 'Green goes on. Amber waits for the owner. Red stops here.', who: 'program' },
-  { t: 'Mint read on-chain', p: 'No mint or freeze authority, no Token-2022 trap. The server cannot fake this.', who: 'program' },
-  { t: "Owner's limits", p: 'Price collar, per-trade cap, daily budget, kill switch.', who: 'program' },
+  { t: "Owner's limits", p: 'Price collar, per-trade cap, daily budget.', who: 'program' },
   { t: 'Order on Manifest', p: 'Filled now or cancelled, never left on the book.', who: 'Manifest' },
 ];
 const STOP_AT = {
-  NoAttestation: 1, BadAttestation: 1, WrongOracle: 1, AttestationMintMismatch: 1, AttestationExpired: 1, AttestationConfigMismatch: 1,
-  TokenFlagged: 2, NeedsOwnerApproval: 2, NotAmberVerdict: 2,
-  MintAuthorityActive: 3, FreezeAuthorityActive: 3, NotATokenMint: 3, MintMarketMismatch: 3, NotAManifestMarket: 3,
-  PermanentDelegate: 3, TransferHook: 3, NonTransferable: 3, DefaultFrozen: 3, HighTransferFee: 3,
-  OutsideCollar: 4, TooBig: 4, DailyBudgetExceeded: 4, Killed: 4, BadExponent: 4, PriceOverflow: 4,
+  Killed: 0,
+  MintAuthorityActive: 1, FreezeAuthorityActive: 1, NotATokenMint: 1, MintMarketMismatch: 1, NotAManifestMarket: 1,
+  PermanentDelegate: 1, TransferHook: 1, NonTransferable: 1, DefaultFrozen: 1, HighTransferFee: 1,
+  NoAttestation: 2, BadAttestation: 2, WrongOracle: 2, AttestationMintMismatch: 2, AttestationExpired: 2, AttestationConfigMismatch: 2,
+  TokenFlagged: 3, NeedsOwnerApproval: 3, NotAmberVerdict: 3,
+  OutsideCollar: 4, TooBig: 4, DailyBudgetExceeded: 4, BadExponent: 4, PriceOverflow: 4, BudgetOverflow: 4,
 };
 
 async function get(path, base = CFG.riskApi, init) {
@@ -41,7 +43,7 @@ function drawGate(decision) {
   if (decision) {
     const { kind, error, onchain } = decision;
     if (kind === 'buy') { state = state.map(() => 'pass'); head = 'Bought: every check passed.'; cls = 'pass'; }
-    else if (kind === 'approval') { state = ['pass', 'pass', 'wait', 'skip', 'skip', 'skip']; head = 'Amber: waiting for the owner on the phone.'; cls = 'wait'; }
+    else if (kind === 'approval') { state = ['pass', 'pass', 'pass', 'wait', 'skip', 'skip']; head = 'Amber: waiting for the owner on the phone.'; cls = 'wait'; }
     else if (kind === 'refused' && onchain && error in STOP_AT) {
       const s = STOP_AT[error];
       state = state.map((_, i) => (i < s ? 'pass' : i === s ? 'stop' : 'skip'));
