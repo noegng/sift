@@ -65,7 +65,10 @@ function RequestCard({ r }: { r: BuyRequest }) {
   const now = useNow()
   const mint = r.mint.toBase58()
   const token = useQuery({ queryKey: ['token', apiUrl, mint], queryFn: () => api.token(apiUrl, mint), retry: false })
-  const left = Math.floor(r.expiresAt - now / 1000)
+  // Le programme accepte l'approbation pendant 10 minutes après la demande (APPROVAL_WINDOW_S).
+  const left = Math.floor(r.createdAt + 600 - now / 1000)
+  // Montant engagé : atomes de base × prix (atomes de quote par atome de base), en USDC (6 décimales).
+  const usdc = (Number(r.baseAtoms) * r.priceMantissa * 10 ** r.priceExponent) / 1e6
   const expired = left <= 0
   const t = token.data
 
@@ -73,8 +76,8 @@ function RequestCard({ r }: { r: BuyRequest }) {
     <Card style={{ borderColor: colors.amber }}>
       <View style={appStyles.between}>
         <Pressable onPress={() => router.push({ pathname: '/token/[mint]', params: { mint } })}>
-          <Text style={appStyles.subtitle}>{t ? t.symbol : short(mint, 6)}</Text>
-          <Text style={appStyles.muted}>{t?.name ?? 'Open token'}</Text>
+          <Text style={appStyles.subtitle}>{t?.symbol || short(mint, 6)}</Text>
+          <Text style={appStyles.muted}>{t?.name || 'Open the coin'}</Text>
         </Pressable>
         <VerdictBadge verdict={t?.verdict ?? r.verdict} />
       </View>
@@ -84,13 +87,13 @@ function RequestCard({ r }: { r: BuyRequest }) {
           • {x.text}
         </Text>
       ))}
-      <KV k="Size (base atoms)" v={r.baseAtoms.toString()} />
+      <KV k="Amount" v={`${usdc.toFixed(2)} USDC`} />
       <KV k="Limit price" v={price(r.priceMantissa, r.priceExponent)} />
       <KV k="Requested" v={ago(r.createdAt)} />
       <KV
         k="Expires"
-        v={expired ? 'expired' : `in ${left}s`}
-        color={expired ? colors.red : left < 30 ? colors.amber : undefined}
+        v={expired ? 'expired' : left >= 60 ? `in ${Math.floor(left / 60)} min ${left % 60}s` : `in ${left}s`}
+        color={expired ? colors.red : left < 60 ? colors.amber : undefined}
       />
       <ExplorerLink url={explorerAddress(r.address.toBase58())} label={`Request ${short(r.address.toBase58(), 6)}`} />
       <View style={appStyles.row}>
