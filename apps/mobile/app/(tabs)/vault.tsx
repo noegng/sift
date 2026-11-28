@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { ActionButton, Banner, Card, ExplorerLink, Field, KV, Loading, SectionTitle } from '@/components/sift-ui'
 import { WalletCard } from '@/components/wallet-card'
+import { TryAgentCard } from '@/components/try-agent'
 import { AppConfig, explorerAddress } from '@/constants/app-config'
 import { appStyles, colors } from '@/constants/app-styles'
 import { useGuardActions, useHealth, useOwner, useVault } from '@/hooks/use-guard'
@@ -30,6 +31,7 @@ export default function VaultScreen() {
         ) : vault.data ? (
           <>
             <KillPanel killed={vault.data.killed} />
+            {vault.data.killed ? null : <TryAgentCard />}
             <VaultCard />
           </>
         ) : (

@@ -37,6 +37,8 @@ const { risk, journal, oracle, activityToken } = fromEnv();
 const riskHandler = createHandler({ risk, journal, activityToken });
 const demo = process.env.SIFT_BOT_SECRET || process.env.KEYS_DIR ? await import('../agent/src/agent-core.mjs') : null;
 const { explorer } = await import('../agent/src/chain.mjs');
+const tryMod = demo && process.env.SIFT_PAYER_SECRET ? await import('../agent/src/try.mjs') : null;
+let tryBusy = false;
 
 const web = join(root, 'apps/web');
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -55,6 +57,19 @@ createServer(async (req, res) => {
     const w = demo?.getWorld?.();
     return json(res, 200, { ok: true, service: 'sift', version: '0.2.0', oracle: oracle ? String(oracle.publicKey) : null,
       bot: w?.bot ?? null, programId: w?.programId ?? null, markets: (w?.replicas ?? []).map((r) => r.market), time: Math.floor(Date.now() / 1000) });
+  }
+  if (path === '/demo/try' && req.method === 'POST') {
+    // « Try the agent » : alimente le coffre d'un juré sur les marchés de démo et fait trader l'agent pour lui.
+    if (!demo || !tryMod) return json(res, 503, { error: 'demo agent not configured' });
+    if (tryBusy) return json(res, 429, { error: 'another vault is being set up, retry in a minute' });
+    let body = '';
+    for await (const chunk of req) { body += chunk; if (body.length > 4096) return json(res, 413, { error: 'body too large' }); }
+    let owner;
+    try { owner = JSON.parse(body || '{}').owner; } catch { return json(res, 400, { error: 'invalid JSON' }); }
+    tryBusy = true;
+    try { return json(res, 200, { steps: await tryMod.tryForOwner(owner) }); }
+    catch (e) { return json(res, e.status ?? 502, { error: String(e.message).slice(0, 300) }); }
+    finally { tryBusy = false; }
   }
   if (path === '/replay-attack' && req.method === 'POST') {
     if (!demo) return json(res, 503, { error: 'demo agent not configured' });

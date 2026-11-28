@@ -16,6 +16,9 @@ export const getWorld = () => world;
 const bot = loadKey('bot', { create: false });
 const owner = new PublicKey(world.owner);
 const config = configPda(owner);
+/** Coffre pour lequel l'agent agit : par défaut celui du monde de démo ; un juré peut en fournir un autre. */
+export const targetFor = (ownerKey) => { const o = new PublicKey(ownerKey); return { owner: o, config: configPda(o) }; };
+const DEFAULT_TARGET = { owner, config };
 const QUOTE_DECIMALS = 6;
 const COLLAR_HEADROOM = 1.02; // l'agent paie au plus +2 % au-dessus du prix attesté (bande du coffre : 5 %)
 const VERDICT = ['green', 'amber', 'red'];
@@ -48,13 +51,13 @@ function sizeFor(usd, mantissa, exponent) {
 }
 
 /** Achat (vert, ou tentative quelconque) : attestation + buy dans la même transaction, envoyée sans simulation. */
-export async function tryBuy(rep, usd, why) {
-  const att = await api('/attest', { mint: rep.devnetMint, config: config.toBase58() });
+export async function tryBuy(rep, usd, why, target = DEFAULT_TARGET) {
+  const att = await api('/attest', { mint: rep.devnetMint, config: target.config.toBase58() });
   const signed = decodeAttestation(Uint8Array.from(Buffer.from(att.ed25519Ix.message, 'base64')));
   const mantissa = Math.round(signed.priceMantissa * COLLAR_HEADROOM);
   const baseAtoms = sizeFor(usd, mantissa, signed.priceExponent);
   const ixs = [ed25519IxFromAttestation(att), buyIx({
-    bot: bot.publicKey, owner, market: new PublicKey(rep.market), mint: new PublicKey(rep.devnetMint),
+    bot: bot.publicKey, owner: target.owner, market: new PublicKey(rep.market), mint: new PublicKey(rep.devnetMint),
     baseAtoms, priceMantissa: mantissa, priceExponent: signed.priceExponent,
   })];
   const r = await send(ixs, [bot], { skipPreflight: true });
@@ -70,14 +73,14 @@ export async function tryBuy(rep, usd, why) {
 }
 
 /** Ambre : l'agent dépose une demande ; le propriétaire tranche sur le téléphone (approve_buy / cancel_buy). */
-export async function requestBuy(rep, usd) {
-  const att = await api('/attest', { mint: rep.devnetMint, config: config.toBase58() });
+export async function requestBuy(rep, usd, target = DEFAULT_TARGET) {
+  const att = await api('/attest', { mint: rep.devnetMint, config: target.config.toBase58() });
   const signed = decodeAttestation(Uint8Array.from(Buffer.from(att.ed25519Ix.message, 'base64')));
   const mantissa = Math.round(signed.priceMantissa * COLLAR_HEADROOM);
   const baseAtoms = sizeFor(usd, mantissa, signed.priceExponent);
-  const { requestNonce } = decodeConfig((await conn.getAccountInfo(config)).data);
+  const { requestNonce } = decodeConfig((await conn.getAccountInfo(target.config)).data);
   const { ix, request } = requestBuyIx({
-    bot: bot.publicKey, owner, market: new PublicKey(rep.market), mint: new PublicKey(rep.devnetMint),
+    bot: bot.publicKey, owner: target.owner, market: new PublicKey(rep.market), mint: new PublicKey(rep.devnetMint),
     nonce: requestNonce, baseAtoms, priceMantissa: mantissa, priceExponent: signed.priceExponent,
   });
   const r = await send([ed25519IxFromAttestation(att), ix], [bot], { skipPreflight: true });
