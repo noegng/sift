@@ -1,7 +1,7 @@
 // Client HTTP du serveur de risque (services/risk). Types = ceux du serveur, importés en type seul.
-import type { FeedList, FeedResponse, JournalEvent, TokenView } from '@risk-types'
+import type { FeedList, FeedResponse, JournalEvent, Replica, TokenView } from '@risk-types'
 
-export type { FeedItem, FeedList, FeedResponse, JournalEvent, TokenView, Reason } from '@risk-types'
+export type { FeedItem, FeedList, FeedResponse, JournalEvent, TokenView, Reason, Replica } from '@risk-types'
 
 /** Réponse de GET /health ; champs facultatifs lus avec prudence (le serveur évolue). */
 export interface HealthResponse {
@@ -11,9 +11,18 @@ export interface HealthResponse {
   oracle?: string | null
   bot?: string | null
   agent?: string | null
+  owner?: string | null
   market?: string | null
   markets?: string[]
   time?: number
+}
+
+export interface WorldResponse {
+  owner?: string | null
+  vault?: string | null
+  config?: string | null
+  bot?: string | null
+  oracle?: string | null
 }
 
 export class ApiError extends Error {
@@ -48,8 +57,10 @@ async function getJson<T>(base: string, path: string): Promise<T> {
 
 export const api = {
   health: (base: string) => getJson<HealthResponse>(base, '/health'),
+  world: (base: string) => getJson<WorldResponse>(base, '/world'),
   feed: (base: string, list: FeedList) => getJson<FeedResponse>(base, `/feed?list=${list}`),
   token: (base: string, mint: string) => getJson<TokenView>(base, `/token/${encodeURIComponent(mint)}`),
+  replicas: (base: string) => getJson<Replica[]>(base, '/replicas'),
   activity: async (base: string, limit = 100): Promise<JournalEvent[]> => {
     const body = await getJson<JournalEvent[] | { events?: JournalEvent[] }>(base, `/activity?limit=${limit}`)
     return Array.isArray(body) ? body : (body.events ?? [])

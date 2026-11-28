@@ -41,9 +41,21 @@ const tryMod = demo && process.env.SIFT_PAYER_SECRET ? await import('../agent/sr
 let tryBusy = false;
 
 const web = join(root, 'apps/web');
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.ttf': 'font/ttf',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.json': 'application/json',
+};
 const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(body)); };
 let lastReplay = 0, busy = false;
+let lastScenario = 0;
 
 // Listes du flux : on sert tout de suite la dernière liste calculée (horodatée : fetchedAt) et on la recalcule en
 // arrière-plan quand elle a plus de 40 s. Sans ça, un visiteur attend que RugCheck réponde pour ~30 coins.
@@ -72,6 +84,28 @@ createServer(async (req, res) => {
     const w = demo?.getWorld?.();
     return json(res, 200, { ok: true, service: 'sift', version: '0.2.0', oracle: oracle ? String(oracle.publicKey) : null,
       bot: w?.bot ?? null, programId: w?.programId ?? null, markets: (w?.replicas ?? []).map((r) => r.market), time: Math.floor(Date.now() / 1000) });
+  }
+  if (req.method === 'GET' && path === '/world') {
+    // État réel du coffre (Config PDA décodé) + monde de démo : bandeau de la page publique.
+    if (!demo?.getVaultStatus) return json(res, 503, { error: 'demo world not configured' });
+    try { return json(res, 200, await demo.getVaultStatus(url.searchParams.get('owner') || undefined)); }
+    catch (e) { return json(res, 400, { error: String(e.message).slice(0, 200) }); }
+  }
+  if (req.method === 'POST' && path === '/demo/scenario') {
+    // Scénarios on-chain : attack (refus), green (achat), amber (demande), exit (vente jamais bloquée).
+    if (!demo?.runDemoScenario) return json(res, 503, { error: 'demo agent not configured' });
+    if (busy || Date.now() - lastScenario < 8_000) return json(res, 429, { error: 'one scenario every 8 s, please retry shortly' });
+    let body = '';
+    for await (const chunk of req) { body += chunk; if (body.length > 4096) return json(res, 413, { error: 'body too large' }); }
+    let payload;
+    try { payload = JSON.parse(body || '{}'); } catch { return json(res, 400, { error: 'invalid JSON' }); }
+    busy = true; lastScenario = Date.now();
+    try {
+      const target = payload.owner ? demo.targetFor(payload.owner) : undefined;
+      const r = await demo.runDemoScenario(payload.scenario, target);
+      return json(res, 200, r);
+    } catch (e) { return json(res, e.status ?? 502, { error: String(e.message).slice(0, 300) }); }
+    finally { busy = false; }
   }
   if (req.method === 'GET' && path === '/feed' && !req.headers['x-sift-fresh']) {
     const list = url.searchParams.get('list') ?? '';
@@ -102,10 +136,33 @@ createServer(async (req, res) => {
     busy = true; lastReplay = Date.now();
     try {
       const r = await demo.replayAttack();
-      return json(res, 200, { symbol: r.symbol, description: r.description, refused: !r.ok, error: r.error, signature: r.signature, explorer: r.signature ? explorer(r.signature) : null });
+      return json(res, 200, { symbol: r.symbol, description: r.description, refused: !r.ok, error: r.error, signature: r.signature,
+        explorer: r.signature ? explorer(r.signature) : null, cu: r.cu ?? null, attestation: r.attestation ?? null });
     } catch (e) { return json(res, 502, { error: String(e.message).slice(0, 300) }); } finally { busy = false; }
   }
-  if (req.method === 'GET' && (path === '/' || /\.(html|js|css|svg|png)$/.test(path)) && !path.startsWith('/token')) {
+  if (req.method === 'GET' && (path === '/mobile' || path.startsWith('/mobile/'))) {
+    // Version web statique de l'app mobile Expo (`npx expo export --platform web --output-dir ../web/mobile`).
+    // Permet à n'importe quel juré (iPhone, Android, Desktop) de tester l'interface mobile en 1 clic sans installer d'APK.
+    const sub = path.replace(/^\/mobile\/?/, '') || 'index.html';
+    const rel = normalize(sub).replace(/^(\.\.[/\\])+/, '');
+    const mobileRoot = join(web, 'mobile');
+    const candidates = [
+      join(mobileRoot, rel),
+      join(mobileRoot, `${rel}.html`),
+      join(mobileRoot, rel, 'index.html'),
+      ...(rel.startsWith('token/') ? [join(mobileRoot, 'token/[mint].html')] : []),
+      join(mobileRoot, 'index.html'),
+    ];
+    for (const candidate of candidates) {
+      if (!candidate.startsWith(mobileRoot)) continue;
+      try {
+        const body = readFileSync(candidate);
+        res.writeHead(200, { 'content-type': types[extname(candidate)] ?? 'application/octet-stream' });
+        return res.end(body);
+      } catch { /* essai suivant */ }
+    }
+  }
+  if (req.method === 'GET' && (path === '/' || /\.(html|js|css|svg|png|ico)$/.test(path)) && !path.startsWith('/token')) {
     const file = join(web, normalize(path === '/' ? 'index.html' : path).replace(/^(\.\.[/\\])+/, ''));
     if (file.startsWith(web)) {
       try { const body = readFileSync(file); res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }); return res.end(body); } catch { /* sinon : API */ }

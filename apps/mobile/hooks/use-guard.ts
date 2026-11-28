@@ -23,7 +23,18 @@ import { useSettings } from '@/providers/settings-provider'
 
 export function useOwner(): PublicKey | null {
   const { account } = useMobileWallet()
-  return accountKey(account)
+  const { demoOwner } = useSettings()
+  const walletKey = accountKey(account)
+  if (walletKey) return walletKey
+  if (demoOwner && isPubkey(demoOwner)) return new PublicKey(demoOwner.trim())
+  return null
+}
+
+/** Vrai quand l'utilisateur inspecte le coffre de démo sans wallet MWA connecté. */
+export function useIsDemoOwner(): boolean {
+  const { account } = useMobileWallet()
+  const { demoOwner } = useSettings()
+  return !accountKey(account) && !!demoOwner && isPubkey(demoOwner)
 }
 
 export function useVault() {
@@ -72,6 +83,7 @@ export interface InitParams {
 export function useGuardActions() {
   const { connection, signTransaction } = useMobileWallet()
   const owner = useOwner()
+  const isDemo = useIsDemoOwner()
   const qc = useQueryClient()
   const { market: marketSetting, apiUrl } = useSettings()
   const { events } = useJournal()
@@ -79,6 +91,11 @@ export function useGuardActions() {
   const send = useCallback(
     async (ixs: TransactionInstruction[]) => {
       if (!owner) throw new Error('Connect a wallet first')
+      if (isDemo) {
+        throw new Error(
+          'Demo vault is read-only for owner signatures (KILL / Approve require the owner private key via MWA on Android/Seeker). Use "Try the agent" to run real on-chain agent scenarios.',
+        )
+      }
       // Le wallet signe seulement ; l'app envoie elle-même (plusieurs essais) : plus fiable que la soumission par le
       // wallet sur le RPC public du devnet, qui limite le débit (vu en test : -4 « transactions not submitted »).
       const sig = await sendWithWallet(connection, owner, ixs, async (tx) => {
@@ -90,7 +107,7 @@ export function useGuardActions() {
       await qc.invalidateQueries({ queryKey: ['requests'] })
       return sig
     },
-    [connection, owner, qc, signTransaction],
+    [connection, isDemo, owner, qc, signTransaction],
   )
 
   /** Marchés candidats pour le KILL : réglage, /health, puis marchés des derniers mints du journal. */

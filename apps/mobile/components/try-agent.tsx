@@ -1,29 +1,126 @@
-// « Try the agent » : le service alimente ce coffre sur les marchés de démo (devnet) et l'agent trade pour lui.
-// Le juré voit un achat, une demande ambre à approuver dans Approvals, et le coin piégé refusé on-chain.
+// « Try the agent » : lance les scénarios on-chain en direct (attack, green, amber, exit) ou le parcours complet
+// `/demo/try` pour le coffre d'un juré. Fonctionne aussi bien en Mode Démo Jury (1-tap) qu'avec un wallet MWA.
 import { useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
-import { ActionButton, Card, ExplorerLink } from '@/components/sift-ui'
+import { ActionButton, Card, CheckpointMini, ExplorerLink, Kicker } from '@/components/sift-ui'
 import { appStyles, colors } from '@/constants/app-styles'
-import { useOwner } from '@/hooks/use-guard'
+import { useIsDemoOwner, useOwner } from '@/hooks/use-guard'
+import { useJournal } from '@/providers/journal-provider'
 import { useSettings } from '@/providers/settings-provider'
 
-type Step = { symbol: string; kind: 'buy' | 'approval' | 'attack' | 'skipped'; ok: boolean; error: string | null; explorer: string | null }
+type Step = {
+  symbol: string
+  kind: 'buy' | 'sell' | 'approval' | 'attack' | 'skipped'
+  ok: boolean
+  error: string | null
+  explorer: string | null
+  message?: string | null
+}
 
-const LINE: Record<Step['kind'], (s: Step) => { text: string; color: string }> = {
-  buy: (s) => ({ text: s.ok ? `Bought ${s.symbol}: every check passed` : `${s.symbol}: buy refused (${s.error})`, color: s.ok ? colors.green : colors.red }),
-  approval: (s) => ({ text: s.ok ? `${s.symbol} is amber: approve or reject it in Approvals` : `${s.symbol}: request failed (${s.error})`, color: colors.amber }),
-  attack: (s) => ({ text: s.ok ? `${s.symbol}: the trapped buy went through (unexpected)` : `${s.symbol}: the agent was fooled, the program refused (${s.error})`, color: s.ok ? colors.amber : colors.red }),
-  skipped: (s) => ({ text: `${s.symbol} is red: the agent did not even try`, color: colors.muted }),
+/** Station du programme où le refus a eu lieu, d'après le code d'erreur. */
+const STOP_AT: Record<string, number> = {
+  Killed: 0,
+  MintAuthorityActive: 1,
+  FreezeAuthorityActive: 1,
+  NotATokenMint: 1,
+  MintMarketMismatch: 1,
+  NotAManifestMarket: 1,
+  PermanentDelegate: 1,
+  TransferHook: 1,
+  NonTransferable: 1,
+  DefaultFrozen: 1,
+  HighTransferFee: 1,
+  NoAttestation: 2,
+  BadAttestation: 2,
+  WrongOracle: 2,
+  AttestationMintMismatch: 2,
+  AttestationExpired: 2,
+  TokenFlagged: 3,
+  NeedsOwnerApproval: 3,
+  NotAmberVerdict: 3,
+  OutsideCollar: 4,
+  TooBig: 4,
+  DailyBudgetExceeded: 4,
+  BadExponent: 4,
+}
+
+const LINE: Record<
+  Step['kind'],
+  (s: Step) => { text: string; color: string; checkpoint: 'buy' | 'sell' | 'approval' | 'refused'; stopAt: number }
+> = {
+  buy: (s) => ({
+    text: s.message || (s.ok ? `Bought ${s.symbol}: every check passed` : `${s.symbol}: buy refused`),
+    color: s.ok ? colors.green : colors.red,
+    checkpoint: s.ok ? 'buy' : 'refused',
+    stopAt: s.error && s.error in STOP_AT ? STOP_AT[s.error] : 0,
+  }),
+  sell: (s) => ({
+    text: s.message || (s.ok ? `Sold ${s.symbol}: exits are never blocked` : `${s.symbol}: sell failed`),
+    color: s.ok ? colors.accent : colors.red,
+    checkpoint: s.ok ? 'sell' : 'refused',
+    stopAt: s.error && s.error in STOP_AT ? STOP_AT[s.error] : 0,
+  }),
+  approval: (s) => ({
+    text:
+      s.message || (s.ok ? `${s.symbol} is amber: approve or reject it in Approvals` : `${s.symbol}: request failed`),
+    color: colors.amber,
+    checkpoint: s.ok ? 'approval' : 'refused',
+    stopAt: s.error && s.error in STOP_AT ? STOP_AT[s.error] : 3,
+  }),
+  attack: (s) => ({
+    text:
+      s.message ||
+      (s.ok
+        ? `${s.symbol}: the trapped buy went through (unexpected)`
+        : `${s.symbol}: the agent was fooled, the program refused`),
+    color: s.ok ? colors.amber : colors.red,
+    checkpoint: s.ok ? 'buy' : 'refused',
+    stopAt: s.error && s.error in STOP_AT ? STOP_AT[s.error] : 1,
+  }),
+  skipped: (s) => ({
+    text: `${s.symbol} is red: the agent did not even try`,
+    color: colors.muted,
+    checkpoint: 'refused',
+    stopAt: 0,
+  }),
 }
 
 export function TryAgentCard() {
   const owner = useOwner()
+  const isDemo = useIsDemoOwner()
+  const router = useRouter()
   const { apiUrl } = useSettings()
+  const { refresh: refreshJournal } = useJournal()
   const qc = useQueryClient()
   const [steps, setSteps] = useState<Step[] | null>(null)
 
-  async function run() {
+  async function runScenario(scenario: 'attack' | 'green' | 'amber' | 'exit') {
+    const res = await fetch(`${apiUrl}/demo/scenario`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ scenario, owner: !isDemo && owner ? owner.toBase58() : undefined }),
+    })
+    const body = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(body?.error ?? `HTTP ${res.status}`)
+    const kind: Step['kind'] =
+      scenario === 'attack' ? 'attack' : scenario === 'green' ? 'buy' : scenario === 'amber' ? 'approval' : 'sell'
+    const step: Step = {
+      symbol: body.symbol ?? scenario.toUpperCase(),
+      kind,
+      ok: scenario === 'attack' ? !body.refused : !!body.ok,
+      error: body.error ?? null,
+      explorer: body.explorer ?? null,
+      message: body.message ?? null,
+    }
+    setSteps((prev) => [step, ...(prev ?? []).slice(0, 5)])
+    await qc.invalidateQueries({ queryKey: ['vault'] })
+    await qc.invalidateQueries({ queryKey: ['requests'] })
+    await refreshJournal()
+  }
+
+  async function runFullTry() {
     if (!owner) throw new Error('Connect a wallet first')
     const res = await fetch(`${apiUrl}/demo/try`, {
       method: 'POST',
@@ -35,22 +132,80 @@ export function TryAgentCard() {
     setSteps(body.steps)
     await qc.invalidateQueries({ queryKey: ['vault'] })
     await qc.invalidateQueries({ queryKey: ['requests'] })
+    await refreshJournal()
   }
 
+  const pending = steps?.some((s) => s.kind === 'approval' && s.ok) ?? false
+
   return (
-    <Card>
-      <Text style={appStyles.subtitle}>Try the agent</Text>
+    <Card style={{ gap: 12 }}>
+      <View style={{ gap: 2 }}>
+        <Kicker>02 · LIVE DEVNET SCENARIOS · REAL TRANSACTIONS</Kicker>
+        <Text style={appStyles.subtitle}>Test the on-chain guard</Text>
+      </View>
       <Text style={appStyles.muted}>
-        The demo funds your vault on devnet replica markets (test USDC, no real money) and lets the agent trade for you:
-        a green buy, an amber request for your thumb, and a booby-trapped coin. About a minute.
+        Trigger real devnet transactions signed by the agent against the Manifest order book. Even when a prompt
+        injection fools the agent, the Solana program refuses the buy on-chain.
       </Text>
-      <ActionButton title="Try the agent" onPress={run} />
-      {steps?.map((s) => {
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <ActionButton title="Replay Attack" tone="red" iconGlyph="✕" onPress={() => runScenario('attack')} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <ActionButton title="Green Buy" tone="accent" iconGlyph="✓" onPress={() => runScenario('green')} />
+        </View>
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <ActionButton title="Amber Request" tone="amber" iconGlyph="…" onPress={() => runScenario('amber')} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <ActionButton title="Exit (Sell)" tone="muted" iconGlyph="↗" onPress={() => runScenario('exit')} />
+        </View>
+      </View>
+
+      {!isDemo ? (
+        <ActionButton title="Fund & Run Full 3-Step Demo (~45s)" tone="muted" iconGlyph="⚡" onPress={runFullTry} />
+      ) : null}
+
+      {pending ? (
+        <ActionButton
+          title="Review the amber request"
+          tone="amber"
+          iconGlyph="→"
+          onPress={async () => {
+            router.navigate('/approvals')
+          }}
+        />
+      ) : null}
+      {steps?.map((s, idx) => {
         const l = LINE[s.kind](s)
         return (
-          <View key={s.symbol + s.kind} style={{ gap: 2 }}>
-            <Text style={[appStyles.text, { color: l.color }]}>{l.text}</Text>
-            {s.explorer ? <ExplorerLink url={s.explorer} label="Transaction" /> : null}
+          <View
+            key={`${s.symbol}-${s.kind}-${idx}`}
+            style={{
+              backgroundColor: colors.cardAlt,
+              borderRadius: 14,
+              flexDirection: 'row',
+              gap: 10,
+              overflow: 'hidden',
+              padding: 12,
+              paddingLeft: 0,
+            }}
+          >
+            <View style={{ backgroundColor: l.color, width: 3 }} />
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={[appStyles.text, { color: l.color, fontWeight: '700' }]}>{l.text}</Text>
+              {s.kind === 'skipped' ? null : <CheckpointMini kind={l.checkpoint} stopAt={l.stopAt} />}
+              <View style={appStyles.between}>
+                <Text style={[appStyles.muted, { fontFamily: 'monospace', fontSize: 10 }]}>
+                  {s.error ? s.error : s.kind === 'approval' ? 'buy request on-chain' : 'on-chain'}
+                </Text>
+                {s.explorer ? <ExplorerLink url={s.explorer} label="Transaction ↗" /> : null}
+              </View>
+            </View>
           </View>
         )
       })}

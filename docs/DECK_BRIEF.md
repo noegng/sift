@@ -15,8 +15,8 @@ Most teams will show "an AI agent that trades with spending caps" (the organizer
 1. **Title (0:00-0:10).** "Your trading agent can't buy a rug." Product name Sift, the yellow live figure from the site as the only image.
 2. **The problem (0:10-0:35).** "Memecoin numbers are manufactured." Three facts from live data, read at recording time: share of new coins rated red; one coin's shown volume vs organic volume; "creator already rugged". Notes: agents read these numbers literally, and coins can talk to agents (prompt injection).
 3. **What we built (0:35-1:00).** The checkpoint picture from the site (6 stations). One line: "The vault is the trader. The program checks every buy." Notes: Ed25519 attestation in the same transaction; mint read on-chain; owner's limits.
-4. **Live demo (1:00-2:20).** A checklist the audience can follow: "Green coin: bought by Claude" · "Amber: my thumb" · "Booby-trapped coin: refused on-chain" · "Kill: agent stopped".
-5. **Why it holds (2:20-2:45).** Three bullets: "Server wrong? The program reads the mint itself." "Agent fooled? It never had the money." "Something off? Sells never blocked, one tap kills." Notes: 71 end-to-end checks on the real Manifest program; Token-2022 traps refused.
+4. **Live demo (1:00-2:20).** A checklist the audience can follow: "Green coin: bought by Claude" · "Amber: my thumb" · "Booby-trapped coin: refused on-chain at the mint check" · "Red coin: sold anyway, sells are never blocked" · "Kill: agent stopped".
+5. **Why it holds (2:20-2:45).** Three bullets: "Server wrong? The program reads the mint itself — station 2 stops before the verdict." "Agent fooled? It never had the money." "Something off? Sells never blocked, one tap kills." Notes: 71 end-to-end checks on the real Manifest program; Token-2022 traps refused; the 115-byte attestation is verifiable in the judge's browser (SHA-256 + Ed25519).
 6. **Why Solana, next (2:45-3:00).** "≈15k compute units per guarded buy, Token-2022 metadata on-chain, Seeker in hand." Next: several independent oracles, mainnet with small amounts. Tagline again, site URL, QR to the repo.
 
 ## Visual direction

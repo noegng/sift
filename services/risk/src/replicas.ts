@@ -20,7 +20,15 @@ function parse(raw: unknown): Replica[] {
   if (Array.isArray(raw)) {
     return raw
       .filter((r) => r && typeof r.devnetMint === 'string' && typeof r.realMint === 'string')
-      .map((r) => ({ devnetMint: r.devnetMint, realMint: r.realMint, createdAt: Number(r.createdAt) || 0 }));
+      .map((r) => {
+        const rep: Replica = { devnetMint: r.devnetMint, realMint: r.realMint, createdAt: Number(r.createdAt) || 0 };
+        // Métadonnées du monde de démo (écrites par services/agent/src/world.mjs), conservées telles quelles.
+        if (typeof r.symbol === 'string') rep.symbol = r.symbol;
+        if (typeof r.market === 'string') rep.market = r.market;
+        if (typeof r.description === 'string') rep.description = r.description;
+        if (typeof r.staged === 'boolean') rep.staged = r.staged;
+        return rep;
+      });
   }
   if (raw && typeof raw === 'object') {
     return Object.entries(raw as Record<string, unknown>)
@@ -66,6 +74,10 @@ export function createReplicaRegistry(file: string | null = DEFAULT_REPLICAS_FIL
     add(r) {
       refresh();
       const rep: Replica = { devnetMint: r.devnetMint, realMint: r.realMint, createdAt: r.createdAt ?? Math.floor(Date.now() / 1000) };
+      if (typeof r.symbol === 'string') rep.symbol = r.symbol;
+      if (typeof r.market === 'string') rep.market = r.market;
+      if (typeof r.description === 'string') rep.description = r.description;
+      if (typeof r.staged === 'boolean') rep.staged = r.staged;
       items = [...items.filter((x) => x.devnetMint !== rep.devnetMint), rep];
       if (file) {
         mkdirSync(dirname(file), { recursive: true });

@@ -4,7 +4,18 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
-import { ActionButton, Banner, Card, ExplorerLink, KV, Loading, VerdictBadge } from '@/components/sift-ui'
+import {
+  ActionButton,
+  Banner,
+  Card,
+  ExplorerLink,
+  Kicker,
+  KV,
+  Loading,
+  ProgressBar,
+  SplitAmount,
+  VerdictBadge,
+} from '@/components/sift-ui'
 import { explorerAddress } from '@/constants/app-config'
 import { appStyles, colors } from '@/constants/app-styles'
 import { useBuyRequests, useGuardActions, useOwner, useVault } from '@/hooks/use-guard'
@@ -30,11 +41,19 @@ export default function ApprovalsScreen() {
         />
       }
     >
+      <View style={{ gap: 2 }}>
+        <Kicker>01 · YOUR THUMB ON AMBER</Kicker>
+        <Text style={appStyles.subtitle}>Pending approvals</Text>
+      </View>
       <Text style={appStyles.muted}>
         Amber coins (new launch, few holders, missing data) are never bought by the agent alone. It files a request
         on-chain; the order only goes out with your signature.
       </Text>
-      {!owner ? <Banner tone="muted">Connect your wallet in the Vault tab to see pending requests.</Banner> : null}
+      {!owner ? (
+        <Banner tone="muted">
+          Load the live demo vault (or connect an MWA wallet) in the Vault tab to see pending requests.
+        </Banner>
+      ) : null}
       {owner && vault.data === null ? <Banner tone="muted">No vault yet: create it in the Vault tab.</Banner> : null}
       {vault.data?.killed ? (
         <Banner tone="red">Agent is killed: approvals are rejected by the program until you unkill.</Banner>
@@ -62,6 +81,7 @@ function RequestCard({ r }: { r: BuyRequest }) {
   const { apiUrl } = useSettings()
   const router = useRouter()
   const { approve, reject } = useGuardActions()
+  const vault = useVault()
   const now = useNow()
   const mint = r.mint.toBase58()
   const token = useQuery({ queryKey: ['token', apiUrl, mint], queryFn: () => api.token(apiUrl, mint), retry: false })
@@ -71,12 +91,33 @@ function RequestCard({ r }: { r: BuyRequest }) {
   const usdc = (Number(r.baseAtoms) * r.priceMantissa * 10 ** r.priceExponent) / 1e6
   const expired = left <= 0
   const t = token.data
+  const c = vault.data
+  const budgetShare = c && c.dailyBudget > BigInt(0) ? usdc / (Number(c.dailyBudget) / 1e6) : 0
+  const organic = t?.numbers.organicShare1h ?? 0
 
   return (
-    <Card style={{ borderColor: colors.amber }}>
+    <Card style={{ borderColor: colors.amber + 'AA', gap: 12 }}>
       <View style={appStyles.between}>
-        <Pressable onPress={() => router.push({ pathname: '/token/[mint]', params: { mint } })}>
-          <Text style={appStyles.subtitle}>{t?.symbol || short(mint, 6)}</Text>
+        <Kicker>AMBER · AWAITING YOUR SIGNATURE</Kicker>
+        <Text
+          style={{
+            color: expired ? colors.red : colors.amber,
+            fontFamily: 'monospace',
+            fontSize: 11,
+            fontWeight: '700',
+          }}
+        >
+          {expired ? 'EXPIRED' : left >= 60 ? `${Math.floor(left / 60)}m ${left % 60}s` : `${left}s`}
+        </Text>
+      </View>
+      <View style={appStyles.between}>
+        <Pressable
+          onPress={() => router.push({ pathname: '/token/[mint]', params: { mint } })}
+          style={{ flexShrink: 1 }}
+        >
+          <Text style={{ color: colors.white, fontSize: 22, fontWeight: '700', letterSpacing: -0.5 }}>
+            {t?.symbol || short(mint, 6)}
+          </Text>
           <Text style={appStyles.muted}>{t?.name || 'Open the coin'}</Text>
         </Pressable>
         <VerdictBadge verdict={t?.verdict ?? r.verdict} />
@@ -87,21 +128,59 @@ function RequestCard({ r }: { r: BuyRequest }) {
           • {x.text}
         </Text>
       ))}
-      <KV k="Amount" v={`${usdc.toFixed(2)} USDC`} />
+      {t ? (
+        <View style={{ gap: 8, marginVertical: 4 }}>
+          <View style={{ gap: 3 }}>
+            <View style={appStyles.between}>
+              <Text style={appStyles.muted}>Organic share of volume</Text>
+              <Text style={[appStyles.text, { fontWeight: '700' }]}>
+                {(organic * 100).toFixed(organic < 0.1 ? 2 : 1)}%
+              </Text>
+            </View>
+            <ProgressBar value01={organic} color={colors.accent} height={6} />
+          </View>
+          {t.numbers.top10Pct >= 0 ? (
+            <View style={{ gap: 3 }}>
+              <View style={appStyles.between}>
+                <Text style={appStyles.muted}>Top 10 wallets hold</Text>
+                <Text style={[appStyles.text, { fontWeight: '700' }]}>{t.numbers.top10Pct.toFixed(1)}%</Text>
+              </View>
+              <ProgressBar value01={t.numbers.top10Pct / 100} color={colors.accent} height={6} />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      <View style={{ gap: 2, marginTop: 2 }}>
+        <Kicker>ORDER SIZE</Kicker>
+        <SplitAmount amount={usdc} size={30} suffix="USDC" />
+      </View>
       <KV k="Limit price" v={price(r.priceMantissa, r.priceExponent)} />
+      <KV
+        k="Budget impact"
+        v={
+          c
+            ? `${(budgetShare * 100).toFixed(1)}% of today's $${(Number(c.dailyBudget) / 1e6).toFixed(0)} budget`
+            : 'n/a'
+        }
+      />
       <KV k="Requested" v={ago(r.createdAt)} />
       <KV
         k="Expires"
         v={expired ? 'expired' : left >= 60 ? `in ${Math.floor(left / 60)} min ${left % 60}s` : `in ${left}s`}
         color={expired ? colors.red : left < 60 ? colors.amber : undefined}
       />
+      <ProgressBar
+        value01={Math.max(0, left / 600)}
+        color={expired ? colors.red : left < 60 ? colors.amber : colors.green}
+        height={5}
+      />
       <ExplorerLink url={explorerAddress(r.address.toBase58())} label={`Request ${short(r.address.toBase58(), 6)}`} />
-      <View style={appStyles.row}>
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
         <View style={{ flex: 1 }}>
-          <ActionButton title="Approve" tone="green" disabled={expired} onPress={() => approve(r)} />
+          <ActionButton title="Approve" tone="green" iconGlyph="✓" disabled={expired} onPress={() => approve(r)} />
         </View>
         <View style={{ flex: 1 }}>
-          <ActionButton title="Reject" tone="red" onPress={() => reject(r)} />
+          <ActionButton title="Reject" tone="muted" iconGlyph="✕" onPress={() => reject(r)} />
         </View>
       </View>
       {expired ? (

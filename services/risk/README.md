@@ -32,12 +32,13 @@ ORACLE_KEYPAIR=~/.sift/oracle.json node src/cli/attest.ts <mint> <configPda>   #
 - `GET /feed?list=trending1h|trending5m|recent` → `{list, fetchedAt, source, counts: {green, amber, red, hidden, verified}, items: FeedItem[]}`.
   Les actifs vérifiés par Jupiter (`isVerified`) sont comptés à part (onglet vérifié) ; `hidden` = rouges repliés. 502 si la liste Jupiter est indisponible.
 - `GET /token/:mint` → `FeedItem` + `details` + `summary` (phrase du verdict). Pour une réplique : `mint` = devnet, `replicaOf` = coin réel.
+  `details` porte aussi `reasonsHash` (SHA-256 hex du JSON canonique des raisons), `canonicalReasonsJson`, et pour une réplique `market`, `description`, `staged`.
+- `GET /replicas` → registre des répliques ; `symbol`, `market`, `description`, `staged` sont conservés quand `replicas.json` les contient.
 - `POST /attest {mint, config, priceMantissa?, priceExponent?}` → `AttestationResponse` (verdict + `expiresAt` + `ed25519Ix` complète en base64, à placer juste avant `guard.buy`).
   Prix par défaut : prix Jupiter du coin réel → `priceToManifest(usd, baseDecimals, QUOTE_DECIMALS)` (atomes de quote par atome de base, 6 chiffres significatifs).
   **L'ordre doit reprendre le même exposant** (le programme refuse sinon : `BadExponent`). Les verdicts rouges sont aussi signés : c'est le programme qui refuse.
   422 si aucun prix n'est connu et qu'il n'est pas fourni.
 - `GET /activity?limit=100` (plus récents d'abord) / `POST /activity` (`JournalEvent`, validé, 201).
-- `GET /replicas` → registre des répliques.
 
 ## Règles du verdict
 Port de `spikes/risk-feed/verdict.py` (mêmes seuils ; mêmes comptes sur l'instantané du 27/11 19:58 :

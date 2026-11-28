@@ -1,62 +1,128 @@
 import { Ionicons } from '@expo/vector-icons'
 import type React from 'react'
 import { Tabs, useRouter } from 'expo-router'
-import { ColorValue, Pressable, Text } from 'react-native'
+import { ColorValue, Pressable, Text, View } from 'react-native'
 import { colors } from '@/constants/app-styles'
-import { useBuyRequests, useVault } from '@/hooks/use-guard'
+import { useBuyRequests, useIsDemoOwner, useOwner, useVault } from '@/hooks/use-guard'
+import { short } from '@/lib/format'
 
-// Icônes en caractères simples : le template n'embarque pas de police d'icônes.
-// Icônes de la barre d'onglets : Ionicons (même jeu partout, pas d'emoji).
 const icon = (name: React.ComponentProps<typeof Ionicons>['name']) =>
-  function TabIcon({ color }: { color: ColorValue }) {
-    return <Ionicons name={name} size={22} color={color as string} />
+  function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
+    return (
+      <View
+        style={{
+          alignItems: 'center',
+          backgroundColor: focused ? colors.cardAlt : 'transparent',
+          borderRadius: 12,
+          height: 32,
+          justifyContent: 'center',
+          width: 44,
+        }}
+      >
+        <Ionicons name={name} size={20} color={color as string} />
+      </View>
+    )
   }
 
-function KillShortcut() {
+function HeaderRight() {
   const router = useRouter()
+  const owner = useOwner()
+  const isDemo = useIsDemoOwner()
   const vault = useVault()
   const killed = vault.data?.killed
   return (
-    <Pressable
-      onPress={() => router.navigate('/vault')}
-      style={{
-        backgroundColor: killed ? colors.cardAlt : colors.killBg,
-        borderRadius: 999,
-        marginRight: 12,
-        paddingHorizontal: 12,
-        paddingVertical: 5,
-      }}
-    >
-      <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>
-        {killed ? 'KILLED' : 'KILL'}
-      </Text>
-    </Pressable>
+    <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8, marginRight: 14 }}>
+      {owner ? (
+        <Pressable
+          onPress={() => router.navigate('/vault')}
+          style={{
+            alignItems: 'center',
+            backgroundColor: colors.card,
+            borderColor: isDemo ? '#FFD84A88' : colors.border,
+            borderRadius: 999,
+            borderWidth: 1,
+            flexDirection: 'row',
+            gap: 5,
+            paddingHorizontal: 10,
+            paddingVertical: 6,
+          }}
+        >
+          {isDemo ? (
+            <Text style={{ color: '#FFD84A', fontFamily: 'monospace', fontSize: 10, fontWeight: '800' }}>DEMO</Text>
+          ) : null}
+          <Text style={{ color: colors.muted, fontFamily: 'monospace', fontSize: 11 }}>
+            {short(owner.toBase58(), 4)}
+          </Text>
+        </Pressable>
+      ) : null}
+      <Pressable
+        onPress={() => router.navigate('/vault')}
+        style={{
+          alignItems: 'center',
+          backgroundColor: killed ? colors.cardAlt : colors.killBg,
+          borderRadius: 999,
+          flexDirection: 'row',
+          gap: 5,
+          paddingHorizontal: 13,
+          paddingVertical: 6,
+        }}
+      >
+        <View
+          style={{
+            backgroundColor: killed ? colors.muted : colors.white,
+            borderRadius: 3,
+            height: 6,
+            width: 6,
+          }}
+        />
+        <Text style={{ color: '#fff', fontSize: 11.5, fontWeight: '800', letterSpacing: 1 }}>
+          {killed ? 'KILLED' : 'KILL'}
+        </Text>
+      </Pressable>
+    </View>
   )
 }
 
 export default function TabsLayout() {
   const requests = useBuyRequests()
-  // Une demande reste ouverte (même expirée) tant que le propriétaire ne l'a pas fermée.
   const pending = requests.data?.length ?? 0
   return (
     <Tabs
       screenOptions={{
         headerStyle: { backgroundColor: colors.bg },
+        headerShadowVisible: false,
         headerTintColor: colors.text,
-        headerRight: () => <KillShortcut />,
+        headerTitleStyle: { fontSize: 18, fontWeight: '700' },
+        headerRight: () => <HeaderRight />,
         sceneStyle: { backgroundColor: colors.bg },
-        tabBarActiveTintColor: colors.text,
+        tabBarActiveTintColor: colors.white,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+        tabBarStyle: {
+          backgroundColor: '#121316',
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+          height: 68,
+          paddingBottom: 10,
+          paddingTop: 6,
+        },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Trending', headerTitle: 'Sift', tabBarIcon: icon('pulse-outline') }} />
-      <Tabs.Screen name="vault" options={{ title: 'Vault', tabBarIcon: icon('wallet-outline') }} />
+      <Tabs.Screen
+        name="index"
+        options={{ title: 'Markets', headerTitle: 'sift', tabBarIcon: icon('pulse-outline') }}
+      />
+      <Tabs.Screen name="vault" options={{ title: 'Vault', tabBarIcon: icon('shield-checkmark-outline') }} />
       <Tabs.Screen
         name="approvals"
-        options={{ title: 'Approvals', tabBarIcon: icon('checkmark-done-outline'), tabBarBadge: pending > 0 ? pending : undefined }}
+        options={{
+          title: 'Approvals',
+          tabBarIcon: icon('finger-print-outline'),
+          tabBarBadge: pending > 0 ? pending : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.amber, color: colors.darkInk, fontSize: 11, fontWeight: '800' },
+        }}
       />
-      <Tabs.Screen name="journal" options={{ title: 'Journal', tabBarIcon: icon('list-outline') }} />
+      <Tabs.Screen name="journal" options={{ title: 'Journal', tabBarIcon: icon('terminal-outline') }} />
     </Tabs>
   )
 }

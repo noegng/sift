@@ -19,10 +19,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.sift.mobile",
-      "permissions": [
-        "android.permission.VIBRATE",
-        "android.permission.INTERNET"
-      ]
+      "permissions": ["android.permission.VIBRATE", "android.permission.INTERNET"]
     },
     "web": {
       "output": "static",
@@ -63,7 +60,8 @@
     ],
     "experiments": {
       "reactCompiler": true,
-      "typedRoutes": true
+      "typedRoutes": true,
+      "baseUrl": "/mobile"
     }
   }
 }

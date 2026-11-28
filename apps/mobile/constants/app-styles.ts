@@ -1,18 +1,22 @@
 import { StyleSheet } from 'react-native'
 
-// Palette sombre ; vert / ambre / rouge = les trois verdicts.
+// Palette "Stocks.ai × Sooth Blueprint" : noir profond #0D0D0D, surfaces #18191C / #28292B,
+// encre chaude #ECEAE4, gris secondaire #929292, vert #05C702, ambre #F59E0B, rouge #FF4F2B.
 export const colors = {
-  bg: '#0B0F14',
-  card: '#141B23',
-  cardAlt: '#1B2530',
-  border: '#26323F',
-  text: '#E8EEF4',
-  muted: '#8A99A8',
-  green: '#22C55E',
+  bg: '#0D0D0D',
+  card: '#18191C',
+  cardAlt: '#242529',
+  pillDark: '#313234',
+  border: '#26272B',
+  text: '#ECEAE4',
+  muted: '#929292',
+  green: '#05C702',
   amber: '#F59E0B',
-  red: '#EF4444',
-  accent: '#9FB4C8',
-  killBg: '#B91C1C',
+  red: '#FF4F2B',
+  accent: '#D4D2C8',
+  killBg: '#FF4F2B',
+  white: '#FFFFFF',
+  darkInk: '#17191C',
 }
 
 export const verdictColor = (v: number | null | undefined) =>
@@ -25,19 +29,19 @@ export const appStyles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderColor: colors.border,
-    borderRadius: 12,
+    borderRadius: 16,
     borderWidth: 1,
-    gap: 6,
-    padding: 12,
+    gap: 8,
+    padding: 16,
   },
   screen: {
     backgroundColor: colors.bg,
     flex: 1,
   },
   scroll: {
-    gap: 12,
-    padding: 12,
-    paddingBottom: 48,
+    gap: 14,
+    padding: 16,
+    paddingBottom: 56,
   },
   stack: {
     gap: 8,
@@ -74,24 +78,34 @@ export const appStyles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: 22,
+    fontWeight: '700',
+    letterSpacing: -0.5,
   },
   subtitle: {
     color: colors.text,
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '600',
+    letterSpacing: -0.3,
+  },
+  kicker: {
+    color: colors.muted,
+    fontFamily: 'monospace',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
   },
   input: {
     backgroundColor: colors.cardAlt,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
     color: colors.text,
     fontFamily: 'monospace',
     fontSize: 13,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   link: {
     color: colors.accent,

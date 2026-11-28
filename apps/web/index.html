@@ -1,86 +1,204 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sift guard</title>
-  <meta name="description" content="Your trading agent can't buy a rug: a Solana program holds the money and refuses flagged memecoins, even when the agent is fooled.">
+  <title>Sift — your trading agent can't buy a rug</title>
+  <meta name="description" content="A Solana program holds the money and refuses flagged memecoins, even when the AI agent is fooled. Live mainnet data, devnet execution.">
+  <meta property="og:title" content="Sift — your trading agent can't buy a rug">
+  <meta property="og:description" content="The vault is the trader. The program checks every buy on-chain: signed risk attestation, mint read directly, owner's mandate.">
+  <meta name="theme-color" content="#0c0c0b">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="config.js"></script>
 </head>
 <body>
-  <header class="band top">
-    <div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>Sift</span></div>
-    <nav aria-label="Sections"><a href="#coins">Coins</a><a href="#journal">Agent journal</a><a href="#how">How it works</a></nav>
+  <a class="skip-link" href="#coins">Skip to the coins</a>
+
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
+        <span>sift</span>
+        <span class="brand-tag">GUARD v1 · SOLANA</span>
+      </div>
+      <div class="top-right">
+        <span class="telemetry"><span class="live-dot" aria-hidden="true"></span><b>AGENTS &amp; ORACLE ONLINE</b></span>
+        <span class="telemetry" id="ribbon-program">PROGRAM <code>6d6qg9…HC2m</code></span>
+        <a class="pill-cta" href="#gate-band">Replay attack →</a>
+        <button class="icon-btn" id="theme" type="button" aria-label="Switch light or dark theme" title="Switch theme">
+          <span aria-hidden="true" id="theme-mark">☀</span>
+        </button>
+      </div>
+    </div>
+    <div class="ribbon">
+      <span class="telemetry" id="ribbon-status">VAULT <code>…</code></span>
+      <span class="telemetry" id="ribbon-mandate">MANDATE <code>…</code></span>
+      <span class="telemetry" id="ribbon-oracle">ORACLE <code>…</code></span>
+    </div>
   </header>
 
-  <section class="band hero">
-    <div class="hero-text">
-      <h1>Your trading agent can't buy a rug.</h1>
-      <p class="lede">Sift lets an AI agent trade Solana memecoins on its own. The money sits in a Solana program that checks every buy and refuses flagged coins, even when the agent has been fooled.</p>
+  <section class="band hero" id="top-hero">
+    <div class="hero-meta">
+      <span class="eyebrow">AN ON-CHAIN RISK GUARD ON SOLANA</span>
+      <span class="eyebrow-right" id="hero-slot">DEVNET · MANIFEST CLOB</span>
     </div>
-    <div class="figure-slab" id="slab" aria-live="polite">
-      <div class="big" id="slab-num">–</div>
-      <div class="slab-text" id="slab-text">new coins checked live…</div>
-    </div>
-  </section>
-
-  <section class="band gate-band" aria-labelledby="gate-title">
-    <div class="gate-head">
-      <h2 id="gate-title">The checkpoint</h2>
-      <p class="muted" id="gate-caption">Every buy the agent signs passes these checks inside the program, in this order.</p>
-      <button class="btn danger" id="replay" type="button">Replay the attack</button>
-    </div>
-    <ol class="gate" id="gate"></ol>
-    <div class="gate-foot" id="gate-foot"></div>
-  </section>
-
-  <main class="band split" id="coins">
-    <section class="coins" aria-labelledby="coins-title">
-      <div class="coins-head">
-        <h2 id="coins-title">Coins right now</h2>
-        <div class="seg" role="tablist" aria-label="List">
-          <button role="tab" data-list="recent" aria-selected="true" type="button">New launches</button>
-          <button role="tab" data-list="trending1h" aria-selected="false" type="button">Trending 1h</button>
-          <button role="tab" data-list="trending5m" aria-selected="false" type="button">Trending 5m</button>
+    <div class="hero-grid">
+      <div class="hero-text">
+        <h1>Your trading agent<br>can't buy a rug.</h1>
+        <p class="lede">Sift lets an AI agent trade Solana memecoins on its own. The money sits in a Solana program that checks every buy and refuses flagged coins — even when the agent has been fooled by a coin's own description.</p>
+        <div class="hero-actions">
+          <a class="btn-pill primary" href="#gate-band">Replay the attack →</a>
+          <a class="btn-pill outline" href="#coins">Inspect live coins →</a>
+          <a class="btn-pill outline" href="#vault-band">View vault PDA →</a>
         </div>
       </div>
-      <div class="tally" id="tally"></div>
-      <ul class="rows" id="rows"><li class="empty">Loading live data from Jupiter and RugCheck…</li></ul>
-      <button class="more" id="toggle-hidden" type="button" hidden></button>
-      <ul class="rows" id="hidden-rows" hidden></ul>
-      <p class="fine" id="fetched"></p>
-    </section>
+      <div class="figure-slab" id="slab" aria-live="polite">
+        <div class="slab-eyebrow">LIVE MAINNET RISK RATIO · JUPITER + RUGCHECK</div>
+        <div class="big" id="slab-num">…</div>
+        <div class="slab-text" id="slab-text">new coins checked live…</div>
+        <div class="slab-foot" id="slab-foot"></div>
+      </div>
+    </div>
+  </section>
 
-    <aside class="detail" id="detail" aria-live="polite">
-      <h2>Why this badge</h2>
-      <p class="muted">Pick a coin to see the numbers behind its verdict: the volume shown against the volume that comes from humans, who holds the supply, and what the creator can still do.</p>
-    </aside>
+  <section class="band gate-band" id="gate-band" aria-labelledby="gate-title">
+    <div class="sec-kicker">01 · THE CHECKPOINT · 6 ON-CHAIN STATIONS</div>
+    <div class="gate-head">
+      <div>
+        <h2 id="gate-title">The vault is the trader. The program checks every buy.</h2>
+        <p class="muted" id="gate-caption">Every buy the agent signs walks through these six checks inside the Rust program, in this exact order. Sells skip the verdict on purpose.</p>
+      </div>
+      <div class="scenarios" id="scenarios" role="group" aria-label="Run a live scenario">
+        <button class="btn danger" data-scenario="attack" type="button">Replay the attack →</button>
+        <button class="btn ghost" data-scenario="green" type="button">Green buy →</button>
+        <button class="btn ghost" data-scenario="amber" type="button">Amber request →</button>
+        <button class="btn ghost" data-scenario="exit" type="button">Exit (sell) →</button>
+        <button class="btn ghost" data-scenario="oracle" type="button" title="What if the risk server were compromised?">Compromised oracle →</button>
+      </div>
+    </div>
+    <ol class="gate blueprint-gate" id="gate"></ol>
+    <div class="proof-grid blueprint">
+      <div class="gate-foot" id="gate-foot" aria-live="polite">
+        <p class="muted">Select a decision in the agent journal, or run a scenario above.</p>
+      </div>
+      <aside class="attest-panel" id="attest-panel" aria-live="polite">
+        <div class="attest-head">
+          <h3>115-BYTE ED25519 ATTESTATION</h3>
+          <span class="fine" id="attest-source">signed by the risk oracle</span>
+        </div>
+        <div id="attest-body"><p class="muted">Open a coin, then press “Inspect the attestation”.</p></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="band vault-band" id="vault-band" aria-labelledby="vault-title">
+    <div class="sec-kicker">02 · SOVEREIGN CUSTODY · CONFIG &amp; VAULT PDA</div>
+    <div class="vault-head">
+      <div>
+        <h2 id="vault-title">What the chain enforces, so the agent is never trusted.</h2>
+        <p class="muted">Read live from the program's <code>Config</code> account on devnet. The agent never holds the funds; it can only submit orders that pass the mandate.</p>
+      </div>
+      <a class="btn-pill outline small" id="vault-explorer" href="https://explorer.solana.com/address/6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m?cluster=devnet" target="_blank" rel="noopener">Open vault on Explorer ↗</a>
+    </div>
+    <div class="vault-grid blueprint" id="vault-grid">
+      <div class="vault-card skeleton" aria-hidden="true"></div>
+      <div class="vault-card skeleton" aria-hidden="true"></div>
+      <div class="vault-card skeleton" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <main class="band split-band" id="coins">
+    <div class="sec-kicker">03 · LIVE MAINNET TELEMETRY · MANUFACTURED VS. HUMAN VOLUME</div>
+    <div class="split">
+      <section class="coins" aria-labelledby="coins-title">
+        <div class="coins-head">
+          <h2 id="coins-title">Coins right now</h2>
+          <div class="seg" role="tablist" aria-label="List">
+            <button role="tab" data-list="recent" aria-selected="true" type="button">New launches</button>
+            <button role="tab" data-list="trending1h" aria-selected="false" type="button">Trending 1h</button>
+            <button role="tab" data-list="trending5m" aria-selected="false" type="button">Trending 5m</button>
+            <button role="tab" data-list="demo" aria-selected="false" type="button">Demo replicas</button>
+          </div>
+        </div>
+        <div class="tally" id="tally"></div>
+        <ul class="rows" id="rows"><li class="empty">Loading live data from Jupiter and RugCheck…</li></ul>
+        <button class="more" id="toggle-hidden" type="button" hidden></button>
+        <ul class="rows" id="hidden-rows" hidden></ul>
+        <p class="fine" id="fetched"></p>
+      </section>
+
+      <aside class="detail" id="detail" aria-live="polite">
+        <h2>Why this badge</h2>
+        <p class="muted">Pick a coin to see the numbers behind its verdict: the volume shown against the volume that comes from humans, who holds the supply, and what the creator can still do.</p>
+      </aside>
+    </div>
   </main>
 
   <section class="band journal-band" id="journal" aria-labelledby="journal-title">
-    <h2 id="journal-title">Agent journal</h2>
-    <p class="muted">Every decision the agent made on devnet, with its transaction. Refusals happened on-chain: open one to read the program's error.</p>
+    <div class="sec-kicker">04 · ON-CHAIN AUDIT LEDGER · EVERY AGENT DECISION</div>
+    <div class="journal-head">
+      <div>
+        <h2 id="journal-title">Every order, approval request, and on-chain refusal.</h2>
+        <p class="muted">Every decision the agent made on devnet, with its transaction. Refusals with a signature happened inside the program: click any entry to replay its path on the checkpoint.</p>
+      </div>
+      <div class="seg small" role="group" aria-label="Filter the journal">
+        <button data-filter="all" aria-selected="true" type="button">All</button>
+        <button data-filter="refused" aria-selected="false" type="button">Refusals</button>
+        <button data-filter="trade" aria-selected="false" type="button">Buys &amp; sells</button>
+        <button data-filter="approval" aria-selected="false" type="button">Approvals</button>
+      </div>
+    </div>
     <ol class="journal" id="journal-list"><li class="empty">No activity yet.</li></ol>
   </section>
 
   <section class="band how" id="how" aria-labelledby="how-title">
-    <h2 id="how-title">How it works</h2>
-    <div class="how-grid">
-      <div><h3>1. A verdict from real data</h3><p>The risk server reads Jupiter's organic volume, RugCheck and the mint account on Solana mainnet, then signs a 115-byte attestation: vault, coin, verdict, reasons, price, two-minute expiry.</p></div>
-      <div><h3>2. The agent cannot skip it</h3><p>The vault, not the agent, is the trader on the Manifest order book. A buy only goes through the program, which verifies the Ed25519 signature in the same transaction.</p></div>
-      <div><h3>3. Checks the server cannot fake</h3><p>The program reads the mint itself: no mint or freeze authority left, no Token-2022 trap (permanent delegate, transfer hook, non-transferable). Then it applies the owner's limits.</p></div>
-      <div><h3>4. The owner keeps the last word</h3><p>Amber coins wait for a thumb on the Seeker app. One tap on Kill stops the agent. Sells are never blocked: you can always exit.</p></div>
+    <div class="sec-kicker">05 · ARCHITECTURE · DEFENSE IN DEPTH</div>
+    <h2 id="how-title">Why it holds even when the agent is fooled.</h2>
+    <div class="how-grid blueprint">
+      <div class="how-cell"><span class="step-no">01 · VERDICT</span><h3>A verdict from real data</h3><p>The risk server reads Jupiter's organic volume, RugCheck and the mint account on Solana mainnet, then signs a 115-byte attestation: vault, coin, verdict, hash of the reasons, price, two-minute expiry.</p></div>
+      <div class="how-cell"><span class="step-no">02 · CUSTODY</span><h3>The agent cannot skip it</h3><p>The vault, not the agent, is the trader on the Manifest order book. A buy only goes through the program, which verifies the Ed25519 signature in the same transaction.</p></div>
+      <div class="how-cell"><span class="step-no">03 · ON-CHAIN MINT</span><h3>Checks the server cannot fake</h3><p>The program reads the mint itself: no mint or freeze authority left, no Token-2022 trap (permanent delegate, transfer hook, non-transferable). Then it applies the owner's limits.</p></div>
+      <div class="how-cell"><span class="step-no">04 · SEEKER MWA</span><h3>The owner keeps the last word</h3><p>Amber coins wait for a thumb on the Seeker app. One tap on Kill stops the agent. Sells are never blocked: you can always exit.</p></div>
     </div>
   </section>
 
   <footer class="band foot">
-    <p>Execution runs on Solana devnet against replicas of real coins on Manifest: no real money. Verdicts come from live mainnet data. The booby-trapped coin is staged by us.</p>
-    <p>Program <a id="program-link" href="https://explorer.solana.com/address/6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m?cluster=devnet" target="_blank" rel="noopener"><code>6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m</code></a></p>
+    <div class="foot-row">
+      <span class="fine">BUILT ON · <b>Solana Anchor (Rust)</b> · <b>Manifest CLOB</b> · <b>Ed25519 Precompile</b> · <b>Token-2022</b> · <b>Jupiter Tokens v2</b> · <b>RugCheck</b> · <b>Solana Mobile MWA</b></span>
+    </div>
+    <p>Execution runs on Solana devnet against replicas of real coins on Manifest: no real money. Verdicts come from live mainnet data. The booby-trapped coin is staged by us; sells are signed on devnet like buys.</p>
+    <p>Program <a id="program-link" href="https://explorer.solana.com/address/6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m?cluster=devnet" target="_blank" rel="noopener"><code>6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m</code></a> · <a href="https://github.com/noegng/sift" target="_blank" rel="noopener">source</a> · <a href="https://github.com/noegng/sift/releases/latest" target="_blank" rel="noopener">Seeker APK</a></p>
   </footer>
+
+  <!-- Floating bottom dock inspired by Sooth & Stocks.ai -->
+  <nav class="floating-dock" aria-label="Quick navigation">
+    <a href="#top-hero" class="dock-item active" data-dock="top-hero" title="Overview">
+      <span class="dock-num">00</span><span class="dock-label">Overview</span>
+    </a>
+    <a href="#gate-band" class="dock-item" data-dock="gate-band" title="The Checkpoint">
+      <span class="dock-num">01</span><span class="dock-label">Checkpoint</span>
+    </a>
+    <a href="#vault-band" class="dock-item" data-dock="vault-band" title="On-Chain Vault">
+      <span class="dock-num">02</span><span class="dock-label">Vault</span>
+    </a>
+    <a href="#coins" class="dock-item" data-dock="coins" title="Live Coins">
+      <span class="dock-num">03</span><span class="dock-label">Coins</span>
+    </a>
+    <a href="#journal" class="dock-item" data-dock="journal" title="Agent Journal">
+      <span class="dock-num">04</span><span class="dock-label">Journal</span>
+    </a>
+    <a href="#how" class="dock-item" data-dock="how" title="Architecture">
+      <span class="dock-num">05</span><span class="dock-label">Architecture</span>
+    </a>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <a href="https://explorer.solana.com/address/6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m?cluster=devnet" target="_blank" rel="noopener" class="dock-item ext" title="Solana Explorer">
+      <span class="dock-label">Explorer ↗</span>
+    </a>
+  </nav>
+
   <script src="app.js" type="module"></script>
 </body>
 </html>

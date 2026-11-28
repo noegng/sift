@@ -1,8 +1,20 @@
-// Écran « Vault » : le coffre lu sur devnet (limites, budget, kill), sa création signée au téléphone,
-// le gros bouton KILL et sa levée, et les réglages (URL du serveur, marché du KILL).
+// Écran « Vault » : Inspiré de Stocks.ai (Écran 1 Onboarding + Écran 2 Hero Portfolio Value) & Sooth Blueprint.
+// Chiffre géant centré avec décimales grisées, 2 gros boutons Pill côte à côte, grille 2×2 Blueprint.
 import { useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { ActionButton, Banner, Card, ExplorerLink, Field, KV, Loading, SectionTitle } from '@/components/sift-ui'
+import {
+  ActionButton,
+  Banner,
+  Card,
+  ExplorerLink,
+  Field,
+  Kicker,
+  KV,
+  Loading,
+  ProgressBar,
+  SectionTitle,
+  SplitAmount,
+} from '@/components/sift-ui'
 import { WalletCard } from '@/components/wallet-card'
 import { TryAgentCard } from '@/components/try-agent'
 import { AppConfig, explorerAddress } from '@/constants/app-config'
@@ -19,55 +31,189 @@ const U64_MAX = BigInt('18446744073709551615')
 export default function VaultScreen() {
   const owner = useOwner()
   const vault = useVault()
+  const [showTry, setShowTry] = useState(true)
 
   return (
     <ScrollView style={appStyles.screen} contentContainerStyle={appStyles.scroll} keyboardShouldPersistTaps="handled">
-      <WalletCard />
-      {owner ? (
-        vault.isLoading ? (
-          <Loading label="Reading vault on devnet…" />
-        ) : vault.error ? (
+      {!owner ? (
+        <OnboardingHero />
+      ) : vault.isLoading ? (
+        <Loading label="Reading vault on devnet…" />
+      ) : vault.error ? (
+        <>
+          <WalletCard />
           <Banner tone="amber">Could not read the vault on devnet: {vault.error.message}</Banner>
-        ) : vault.data ? (
-          <>
-            <KillPanel killed={vault.data.killed} />
-            {vault.data.killed ? null : <TryAgentCard />}
-            <VaultCard />
-          </>
-        ) : (
+        </>
+      ) : vault.data ? (
+        <>
+          <VaultHeroPanel killed={vault.data.killed} onToggleTry={() => setShowTry((s) => !s)} />
+          {!vault.data.killed && showTry ? <TryAgentCard /> : null}
+          <VaultBlueprintCard />
+          <WalletCard />
+        </>
+      ) : (
+        <>
+          <WalletCard />
           <CreateVault />
-        )
-      ) : null}
+        </>
+      )}
       <SettingsWrapper />
     </ScrollView>
   )
 }
 
-function KillPanel({ killed }: { killed: boolean }) {
-  const { kill, unkill } = useGuardActions()
+/**
+ * Écran 1 du Figma Stocks.ai (Frame 1:20065) adapté à l'état "Wallet non connecté" :
+ * aperçu des cartes de protection en haut, grand titre éditorial, et bouton Pill blanc Connect Wallet.
+ */
+function OnboardingHero() {
   return (
-    <Card style={{ borderColor: killed ? colors.red : colors.border }}>
-      {killed ? (
-        <>
-          <Text style={{ color: colors.red, fontSize: 18, fontWeight: '800' }}>Agent is KILLED</Text>
-          <Text style={appStyles.muted}>
-            The program rejects every buy and sell from the agent until you lift the kill.
-          </Text>
-          <ActionButton title="Unkill (resume agent)" tone="muted" onPress={unkill} />
-        </>
-      ) : (
-        <>
-          <ActionButton title="KILL" tone="red" big onPress={kill} />
-          <Text style={appStyles.muted}>
-            One signature: the program blocks the agent and cancels its open orders on Manifest. Only you can lift it.
-          </Text>
-        </>
-      )}
-    </Card>
+    <View style={{ gap: 16 }}>
+      <View
+        style={{
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderRadius: 22,
+          borderWidth: 1,
+          gap: 14,
+          overflow: 'hidden',
+          padding: 20,
+        }}
+      >
+        <Kicker>00 · SOVEREIGN AGENT CUSTODY ON SOLANA</Kicker>
+        {/* Aperçu incliné inspiré de Frame 1:20072 */}
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View
+            style={{
+              backgroundColor: '#142217',
+              borderColor: colors.green + '66',
+              borderRadius: 14,
+              borderWidth: 1,
+              flex: 1,
+              gap: 6,
+              padding: 12,
+            }}
+          >
+            <Text style={{ color: colors.green, fontFamily: 'monospace', fontSize: 10, fontWeight: '800' }}>
+              ✓ DCTY · GREEN
+            </Text>
+            <Text style={{ color: colors.white, fontSize: 17, fontWeight: '700' }}>Bought $10</Text>
+            <Text style={{ color: colors.muted, fontSize: 11 }}>Filled IOC on Manifest</Text>
+          </View>
+          <View
+            style={{
+              backgroundColor: '#251214',
+              borderColor: colors.red + '77',
+              borderRadius: 14,
+              borderWidth: 1,
+              flex: 1,
+              gap: 6,
+              padding: 12,
+            }}
+          >
+            <Text style={{ color: colors.red, fontFamily: 'monospace', fontSize: 10, fontWeight: '800' }}>
+              ✕ LMAO · STAGED TRAP
+            </Text>
+            <Text style={{ color: colors.white, fontSize: 17, fontWeight: '700' }}>Refused</Text>
+            <Text style={{ color: colors.muted, fontSize: 11 }}>MintAuthorityActive</Text>
+          </View>
+        </View>
+
+        <Text style={{ color: colors.white, fontSize: 30, fontWeight: '700', letterSpacing: -1, lineHeight: 34 }}>
+          Your trading agent can&apos;t buy a rug.
+        </Text>
+        <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>
+          The money sits in a Solana program that checks every buy on-chain and refuses flagged memecoins — even when
+          the agent is fooled.
+        </Text>
+      </View>
+      <WalletCard />
+    </View>
   )
 }
 
-function VaultCard() {
+/**
+ * Hero centré inspiré de Stocks.ai Frame 1:81 ("Portfolio Value $67,031.12" + 2 boutons Pill 57px).
+ */
+function VaultHeroPanel({ killed, onToggleTry }: { killed: boolean; onToggleTry: () => void }) {
+  const { data: c } = useVault()
+  const { kill, unkill } = useGuardActions()
+  if (!c) return null
+
+  const dailyUsd = Number(c.dailyBudget) / 10 ** QUOTE_DECIMALS
+  const spentUsd = Number(c.spentToday) / 10 ** QUOTE_DECIMALS
+  const remainingUsd = Math.max(0, dailyUsd - spentUsd)
+  const perTradeUsd = Number(c.maxQuotePerTrade ?? c.dailyBudget) / 10 ** QUOTE_DECIMALS
+  const collarPct = (c.collarBps / 100).toFixed(1)
+
+  return (
+    <View
+      style={{
+        alignItems: 'center',
+        backgroundColor: colors.card,
+        borderColor: killed ? colors.red : colors.border,
+        borderRadius: 22,
+        borderWidth: 1,
+        gap: 14,
+        paddingHorizontal: 18,
+        paddingVertical: 22,
+      }}
+    >
+      <Text style={{ color: colors.muted, fontSize: 15, fontWeight: '500' }}>Daily Mandate Remaining</Text>
+      <SplitAmount amount={remainingUsd} size={48} suffix={`/ $${dailyUsd.toFixed(0)}`} center />
+
+      <View
+        style={{
+          alignItems: 'center',
+          backgroundColor: (killed ? colors.red : colors.green) + '1A',
+          borderColor: (killed ? colors.red : colors.green) + '66',
+          borderRadius: 999,
+          borderWidth: 1,
+          flexDirection: 'row',
+          gap: 7,
+          paddingHorizontal: 14,
+          paddingVertical: 6,
+        }}
+      >
+        <View
+          style={{
+            backgroundColor: killed ? colors.red : colors.green,
+            borderRadius: 4,
+            height: 8,
+            width: 8,
+          }}
+        />
+        <Text
+          style={{
+            color: killed ? colors.red : colors.green,
+            fontSize: 13,
+            fontWeight: '700',
+          }}
+        >
+          {killed
+            ? 'Agent is KILLED · all orders blocked'
+            : `Guard Active · $${perTradeUsd}/trade · ±${collarPct}% collar`}
+        </Text>
+      </View>
+
+      {/* Deux boutons Pill côte à côte (Stocks.ai Frame 1:91 Deposit / Withdraw) */}
+      <View style={{ flexDirection: 'row', gap: 11, marginTop: 6, width: '100%' }}>
+        <View style={{ flex: 1 }}>
+          <ActionButton title="Try Agent" tone="muted" iconGlyph="⚡" onPress={async () => onToggleTry()} />
+        </View>
+        <View style={{ flex: 1 }}>
+          {killed ? (
+            <ActionButton title="Unkill" tone="accent" iconGlyph="✓" onPress={unkill} />
+          ) : (
+            <ActionButton title="KILL Agent" tone="red" iconGlyph="✕" onPress={kill} />
+          )}
+        </View>
+      </View>
+    </View>
+  )
+}
+
+function VaultBlueprintCard() {
   const owner = useOwner()!
   const { data: c, dataUpdatedAt } = useVault()
   if (!c) return null
@@ -75,40 +221,80 @@ function VaultCard() {
   const config = configPda(owner).toBase58()
   const perTrade = c.maxQuotePerTrade ?? c.dailyBudget
   const spentPct = c.dailyBudget > BigInt(0) ? Number((c.spentToday * BigInt(10000)) / c.dailyBudget) / 100 : 0
+
   return (
     <>
-      <SectionTitle right={<Text style={appStyles.muted}>read {clock(Math.floor(dataUpdatedAt / 1000))}</Text>}>
-        Mandate (on-chain)
+      <SectionTitle
+        kicker="01 · ON-CHAIN CONFIG PDA"
+        right={<Text style={appStyles.muted}>read {clock(Math.floor(dataUpdatedAt / 1000))}</Text>}
+      >
+        Mandate &amp; Limits
       </SectionTitle>
-      <Card>
-        <KV k="Status" v={c.killed ? 'KILLED' : 'Active'} color={c.killed ? colors.red : colors.green} />
-        <KV k="Max per trade" v={`${atoms(perTrade, QUOTE_DECIMALS)} USDC`} />
-        <KV k="Daily budget" v={`${atoms(c.dailyBudget, QUOTE_DECIMALS)} USDC`} />
-        <KV k="Spent today" v={`${atoms(c.spentToday, QUOTE_DECIMALS)} USDC (${spentPct.toFixed(1)}%)`} />
-        <View style={{ backgroundColor: colors.cardAlt, borderRadius: 4, height: 6, overflow: 'hidden' }}>
-          <View
-            style={{
-              backgroundColor: spentPct > 90 ? colors.red : colors.green,
-              height: 6,
-              width: `${Math.min(100, spentPct)}%`,
-            }}
-          />
+
+      {/* Grille Blueprint 2x2 inspirée de Sooth */}
+      <View
+        style={{
+          backgroundColor: colors.border,
+          borderColor: colors.border,
+          borderRadius: 16,
+          borderWidth: 1,
+          gap: 1,
+          overflow: 'hidden',
+        }}
+      >
+        <View style={{ flexDirection: 'row', gap: 1 }}>
+          <View style={{ backgroundColor: colors.card, flex: 1, gap: 4, padding: 14 }}>
+            <Kicker>MAX PER TRADE</Kicker>
+            <Text style={{ color: colors.white, fontSize: 22, fontWeight: '700' }}>
+              ${atoms(perTrade, QUOTE_DECIMALS)}
+            </Text>
+            <Text style={appStyles.muted}>USDC cap per order</Text>
+          </View>
+          <View style={{ backgroundColor: colors.card, flex: 1, gap: 4, padding: 14 }}>
+            <Kicker>DAILY BUDGET</Kicker>
+            <Text style={{ color: colors.white, fontSize: 22, fontWeight: '700' }}>
+              ${atoms(c.dailyBudget, QUOTE_DECIMALS)}
+            </Text>
+            <Text style={appStyles.muted}>Reset 00:00 UTC</Text>
+          </View>
         </View>
-        <KV k="Max size (base atoms)" v={c.maxBaseAtoms === U64_MAX ? 'no cap' : c.maxBaseAtoms.toString()} />
-        <KV k="Price collar" v={`±${(c.collarBps / 100).toFixed(2)}%`} />
-        <KV k="Reference price" v={price(c.refMantissa, c.refExponent)} />
-        <KV k="Buy requests so far" v={String(c.requestNonce)} />
-      </Card>
+        <View style={{ flexDirection: 'row', gap: 1 }}>
+          <View style={{ backgroundColor: colors.card, flex: 1, gap: 4, padding: 14 }}>
+            <Kicker>PRICE COLLAR</Kicker>
+            <Text style={{ color: colors.white, fontSize: 22, fontWeight: '700' }}>
+              ±{(c.collarBps / 100).toFixed(2)}%
+            </Text>
+            <Text style={appStyles.muted}>Around oracle price</Text>
+          </View>
+          <View style={{ backgroundColor: colors.card, flex: 1, gap: 4, padding: 14 }}>
+            <Kicker>BUY REQUESTS</Kicker>
+            <Text style={{ color: colors.white, fontSize: 22, fontWeight: '700' }}>{String(c.requestNonce)}</Text>
+            <Text style={appStyles.muted}>Filed by agent</Text>
+          </View>
+        </View>
+      </View>
+
       <Card>
-        <KV k="Vault (trader on Manifest)" v={<ExplorerLink url={explorerAddress(vault)} label={short(vault, 6)} />} />
-        <KV k="Config account" v={<ExplorerLink url={explorerAddress(config)} label={short(config, 6)} />} />
+        <KV k="Spent today" v={`${atoms(c.spentToday, QUOTE_DECIMALS)} USDC (${spentPct.toFixed(1)}%)`} />
+        <ProgressBar value01={spentPct / 100} color={spentPct >= 100 ? colors.red : colors.accent} height={6} />
+        <KV k="Max size (base atoms)" v={c.maxBaseAtoms === U64_MAX ? 'no cap' : c.maxBaseAtoms.toString()} />
+        <KV k="Reference price" v={price(c.refMantissa, c.refExponent)} />
+      </Card>
+
+      <SectionTitle kicker="02 · SOVEREIGN ADDRESSES">Program Keys</SectionTitle>
+      <Card>
         <KV
-          k="Agent key"
-          v={<ExplorerLink url={explorerAddress(c.bot.toBase58())} label={short(c.bot.toBase58(), 6)} />}
+          k="Vault PDA (Manifest trader)"
+          v={<ExplorerLink url={explorerAddress(vault)} label={`${short(vault, 6)} ↗`} />}
+        />
+        <KV k="Config PDA" v={<ExplorerLink url={explorerAddress(config)} label={`${short(config, 6)} ↗`} />} />
+        <KV
+          k="Agent key (bot)"
+          v={<ExplorerLink url={explorerAddress(c.bot.toBase58())} label={`${short(c.bot.toBase58(), 6)} ↗`} />}
         />
         <KV
           k="Risk oracle key"
-          v={<ExplorerLink url={explorerAddress(c.oracle.toBase58())} label={short(c.oracle.toBase58(), 6)} />}
+          v={<ExplorerLink url={explorerAddress(c.oracle.toBase58())} label={`${short(c.oracle.toBase58(), 6)} ↗`} />}
         />
         <Text style={appStyles.muted}>
           The agent never holds the funds: the vault is a program address. The agent can only send orders the program
@@ -133,7 +319,6 @@ function CreateVault() {
   const [mandate, setMandate] = useState(
     'Trade the clean memes of the moment, 25 USDC per coin, 100 USDC per day at most.',
   )
-  // null = champ non modifié : on propose la variable d'environnement, sinon la clé exposée par /health.
   const [botInput, setBot] = useState<string | null>(null)
   const [oracleInput, setOracle] = useState<string | null>(null)
   const bot = botInput ?? (AppConfig.defaultBot || health.data?.bot || health.data?.agent || '')
@@ -144,7 +329,7 @@ function CreateVault() {
 
   return (
     <>
-      <SectionTitle>Create your vault</SectionTitle>
+      <SectionTitle kicker="01 · INITIALIZE ON-CHAIN GUARD">Create your vault</SectionTitle>
       <Card>
         <Text style={appStyles.muted}>
           No vault yet for this wallet. Describe the mandate, check the limits, then sign once: the program creates the
@@ -158,7 +343,7 @@ function CreateVault() {
           style={[appStyles.input, { fontFamily: undefined, minHeight: 60 }]}
         />
         <ActionButton
-          title="Propose limits"
+          title="Propose limits from mandate"
           tone="muted"
           onPress={async () => {
             const p = parseMandate(mandate)
@@ -193,7 +378,8 @@ function CreateVault() {
         />
         <ActionButton
           title="Sign & create vault"
-          tone="green"
+          tone="accent"
+          big
           onPress={() => {
             const pt = toAtoms(perTrade, QUOTE_DECIMALS)
             const db = toAtoms(daily, QUOTE_DECIMALS)
@@ -226,12 +412,11 @@ function SettingsWrapper() {
 function SettingsCard() {
   const s = useSettings()
   const health = useHealth()
-  // Monté avec key = réglages enregistrés : les champs repartent des valeurs stockées quand elles changent.
   const [api, setApi] = useState(s.apiUrl)
   const [market, setMarket] = useState(s.market)
   return (
     <>
-      <SectionTitle>Settings</SectionTitle>
+      <SectionTitle kicker="03 · NETWORK & ORACLE">Settings</SectionTitle>
       <Card>
         <Field label="Risk server URL" value={api} onChangeText={setApi} keyboardType="url" />
         <Text style={appStyles.muted}>

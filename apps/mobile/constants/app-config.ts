@@ -1,15 +1,21 @@
 import { clusterApiUrl } from '@solana/web3.js'
 import { SolanaCluster } from '@wallet-ui/react-native-web3js'
+import { Platform } from 'react-native'
 
 // Valeurs lues à la compilation (variables EXPO_PUBLIC_*, intégrées au bundle JS).
-// 10.0.2.2 = la machine hôte vue depuis l'émulateur Android.
-const DEFAULT_API = 'http://10.0.2.2:8787'
+// 10.0.2.2 = la machine hôte vue depuis l'émulateur Android ; sur le web (même origine /mobile), window.location.origin.
+const DEFAULT_API =
+  Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin
+    ? window.location.origin
+    : 'http://10.0.2.2:8787'
 
 export class AppConfig {
   static name = 'Sift'
   /** URI d'identité MWA (template). */
   static uri = process.env.EXPO_PUBLIC_SIFT_URI || 'https://example.com'
   static tagline = "Your trading agent can't buy a rug."
+  /** Propriétaire du coffre de démo devnet déployé (utilisé pour l'inspection 1-tap sans wallet MWA). */
+  static defaultDemoOwner = process.env.EXPO_PUBLIC_SIFT_DEMO_OWNER || 'AVxQDDLQP4mgMW2Y5NCBRei7VEGSm5ZAErdmGou8A1F9'
   /** URL du serveur de risque (modifiable dans l'app, onglet Vault > Settings). */
   static defaultApiUrl = (process.env.EXPO_PUBLIC_SIFT_API || DEFAULT_API).replace(/\/+$/, '')
   /** Marché Manifest où le coffre a son siège : nécessaire au KILL (annulation des ordres). */

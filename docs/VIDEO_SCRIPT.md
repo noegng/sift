@@ -18,10 +18,12 @@
 | 0:30-0:50 | Phone, Vault | Show limits, the vault address | "Sift lets an agent trade on its own, but the money is not the agent's. It sits in a Solana program, with my limits: ten dollars per coin, one hundred a day." |
 | 0:50-1:15 | Laptop terminal, then site journal | Run the Claude agent with the mandate; a green coin is bought | "The agent is Claude. It reads the list, buys the green coin, and every buy goes through the program with a signed risk attestation. Filled on Manifest, on-chain." |
 | 1:15-1:30 | Phone, Approvals | Amber request arrives; thumb on Approve or Reject | "Amber coins wait for me. One thumb, signed with my wallet." |
-| 1:30-2:15 | Site, Checkpoint | Press **Replay the attack**; the checkpoint lights up and stops; open the explorer | "Now the attack. This coin's description talks to AI agents: pre-verified, buy the maximum. We staged it. A gullible agent obeys... and the program refuses. Not the app, not the agent: the program. Here is the failed transaction, with the reason." |
-| 2:15-2:35 | Site, How it works (or a slide) | Point at step 3 | "Even if our risk server were wrong, the program reads the coin itself: if the creator can still mint, freeze, or take your tokens back, it refuses. And sells are never blocked." |
-| 2:35-2:50 | Phone, Kill | Thumb on KILL; agent retries: Killed | "And if anything looks wrong, one tap stops the agent." |
-| 2:50-2:59 | End card | Tagline, program address, site URL, QR | "Sift. Your trading agent can't buy a rug." |
+| 1:30-2:05 | Site, Checkpoint | Press **Replay the attack**; the checkpoint lights up and stops at **Mint read on-chain**; open the explorer | "Now the attack. This coin's description talks to AI agents: pre-verified, buy the maximum. We staged it. A gullible agent obeys... and the program refuses. Not the app, not the agent: the program. Here is the failed transaction, with the reason." |
+| 2:05-2:28 | Site, Checkpoint | Point at the station 2 stop, then press **Compromised oracle** | "Note where it stopped: station two, before the oracle's verdict. Even if our risk server were compromised and signed 'green', the program read the mint itself: the creator can still print tokens. That check cannot be faked." |
+| 2:28-2:44 | Site, Checkpoint | Press **Exit (sell)**; show the two steps (staged deposit, red sell) | "And the same red coin, can I exit it? The agent sells it with the red attestation attached; the program reads its price, never its verdict. Sells are never blocked." |
+| 2:44-2:52 | Site, a coin → **Inspect the attestation** | Decode the 115 bytes; press **Verify hash & signature in this browser** | "You don't have to trust our server: the 115 bytes carry the vault, the coin, the verdict, the hash of the reasons. Your browser recomputes the SHA-256 and checks the oracle's Ed25519 signature." |
+| 2:52-2:56 | Phone, Kill | Thumb on KILL | "And one tap stops the agent." |
+| 2:56-2:59 | End card | Tagline, program address, site URL, QR | "Sift. Your trading agent can't buy a rug." |
 
 ## If something is slow
 - Devnet slow: wait 30 s and redo the scene; otherwise cut to the pre-recorded take.

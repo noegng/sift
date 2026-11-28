@@ -9,6 +9,8 @@ const KEY = 'sift.settings.v1'
 export interface Settings {
   apiUrl: string
   market: string
+  /** Clé publique du propriétaire de démo inspecté sans wallet MWA (lecture on-chain réelle). */
+  demoOwner: string
 }
 
 interface SettingsContextValue extends Settings {
@@ -17,7 +19,7 @@ interface SettingsContextValue extends Settings {
   reset: () => void
 }
 
-const defaults: Settings = { apiUrl: AppConfig.defaultApiUrl, market: AppConfig.defaultMarket }
+const defaults: Settings = { apiUrl: AppConfig.defaultApiUrl, market: AppConfig.defaultMarket, demoOwner: '' }
 
 const SettingsContext = createContext<SettingsContextValue>({
   ...defaults,

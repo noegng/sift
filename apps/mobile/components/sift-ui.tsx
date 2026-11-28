@@ -1,9 +1,53 @@
-// Petits composants d'interface partagés par les écrans de Sift.
+// Composants d'interface partagés par les écrans de Sift (Design System "Stocks.ai × Sooth Blueprint").
 import * as WebBrowser from 'expo-web-browser'
 import { PropsWithChildren, ReactNode, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleProp, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native'
 import { appStyles, colors, verdictColor, verdictLabel } from '@/constants/app-styles'
 import { formatError } from '@/utils/format-error'
+
+export function Kicker({ children }: PropsWithChildren) {
+  return <Text style={appStyles.kicker}>{children}</Text>
+}
+
+/**
+ * Montant formaté à la façon du Figma Stocks.ai (Frame 1:85 / 1:19935) :
+ * la partie entière en blanc franc et les décimales (.00) en gris #929292.
+ */
+export function SplitAmount({
+  amount,
+  prefix = '$',
+  suffix,
+  size = 44,
+  center,
+}: {
+  amount: number
+  prefix?: string
+  suffix?: string
+  size?: number
+  center?: boolean
+}) {
+  const safe = Number.isFinite(amount) ? amount : 0
+  const [whole, dec = '00'] = safe.toFixed(2).split('.')
+  const wholeFmt = Number(whole).toLocaleString('en-US')
+  return (
+    <Text
+      style={{
+        color: colors.white,
+        fontSize: size,
+        fontWeight: '600',
+        letterSpacing: -1.2,
+        textAlign: center ? 'center' : 'left',
+      }}
+    >
+      {prefix}
+      {wholeFmt}
+      <Text style={{ color: colors.muted, fontWeight: '500' }}>.{dec}</Text>
+      {suffix ? (
+        <Text style={{ color: colors.muted, fontSize: Math.round(size * 0.36), fontWeight: '500' }}> {suffix}</Text>
+      ) : null}
+    </Text>
+  )
+}
 
 export function VerdictBadge({ verdict, compact }: { verdict: number | null | undefined; compact?: boolean }) {
   const c = verdictColor(verdict)
@@ -11,14 +55,14 @@ export function VerdictBadge({ verdict, compact }: { verdict: number | null | un
     <View
       style={{
         backgroundColor: c + '22',
-        borderColor: c,
+        borderColor: c + '66',
         borderRadius: 999,
         borderWidth: 1,
-        paddingHorizontal: compact ? 6 : 10,
-        paddingVertical: compact ? 1 : 3,
+        paddingHorizontal: compact ? 8 : 11,
+        paddingVertical: compact ? 2 : 4,
       }}
     >
-      <Text style={{ color: c, fontSize: compact ? 10 : 12, fontWeight: '700' }}>{verdictLabel(verdict)}</Text>
+      <Text style={{ color: c, fontSize: compact ? 10 : 11.5, fontWeight: '700' }}>{verdictLabel(verdict)}</Text>
     </View>
   )
 }
@@ -27,11 +71,83 @@ export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<
   return <View style={[appStyles.card, style]}>{children}</View>
 }
 
-export function SectionTitle({ children, right }: PropsWithChildren<{ right?: ReactNode }>) {
+/** Jauge horizontale : volume humain vs affiché, budget consommé, compte à rebours d'approbation. */
+export function ProgressBar({
+  value01,
+  color,
+  height = 8,
+  trackColor = colors.cardAlt,
+}: {
+  value01: number
+  color: string
+  height?: number
+  trackColor?: string
+}) {
+  const w = Math.max(0, Math.min(1, Number.isFinite(value01) ? value01 : 0))
   return (
-    <View style={appStyles.between}>
-      <Text style={appStyles.subtitle}>{children}</Text>
-      {right}
+    <View style={{ backgroundColor: trackColor, borderRadius: height / 2, height, overflow: 'hidden' }}>
+      <View style={{ backgroundColor: color, height, width: `${w * 100}%` }} />
+    </View>
+  )
+}
+
+/**
+ * Les 6 stations du programme, en miniature, pour une décision du journal ou une étape de démo.
+ * Ordre exact de `buy` : agent, mint on-chain, attestation, verdict, limites, Manifest.
+ */
+export function CheckpointMini({
+  kind,
+  stopAt = 0,
+}: {
+  kind: 'buy' | 'sell' | 'approval' | 'refused'
+  stopAt?: number
+}) {
+  const states =
+    kind === 'buy'
+      ? ['pass', 'pass', 'pass', 'pass', 'pass', 'pass']
+      : kind === 'sell'
+        ? ['pass', 'pass', 'skip', 'skip', 'pass', 'pass']
+        : kind === 'approval'
+          ? ['pass', 'pass', 'pass', 'wait', 'skip', 'skip']
+          : Array.from({ length: 6 }, (_, i) => (i < stopAt ? 'pass' : i === stopAt ? 'stop' : 'skip'))
+  const color = (s: string) =>
+    s === 'pass' ? colors.green : s === 'stop' ? colors.red : s === 'wait' ? colors.amber : colors.border
+  return (
+    <View
+      accessibilityLabel={`Checkpoint: ${states.map((s, i) => `${i + 1} ${s}`).join(', ')}`}
+      style={{ flexDirection: 'row', gap: 4 }}
+    >
+      {states.map((s, i) => (
+        <View
+          key={i}
+          style={{
+            alignItems: 'center',
+            backgroundColor: s === 'skip' ? 'transparent' : `${color(s)}22`,
+            borderColor: color(s),
+            borderRadius: 6,
+            borderWidth: 1,
+            flex: 1,
+            height: 20,
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ color: s === 'skip' ? colors.muted : color(s), fontSize: 9.5, fontWeight: '800' }}>
+            {s === 'pass' ? '✓' : s === 'stop' ? '✕' : s === 'wait' ? '…' : `0${i + 1}`}
+          </Text>
+        </View>
+      ))}
+    </View>
+  )
+}
+
+export function SectionTitle({ children, right, kicker }: PropsWithChildren<{ right?: ReactNode; kicker?: string }>) {
+  return (
+    <View style={{ gap: 2, marginTop: 4 }}>
+      {kicker ? <Text style={appStyles.kicker}>{kicker}</Text> : null}
+      <View style={appStyles.between}>
+        <Text style={appStyles.subtitle}>{children}</Text>
+        {right}
+      </View>
     </View>
   )
 }
@@ -41,7 +157,14 @@ export function KV({ k, v, color }: { k: string; v: ReactNode; color?: string })
     <View style={appStyles.between}>
       <Text style={appStyles.muted}>{k}</Text>
       {typeof v === 'string' || typeof v === 'number' ? (
-        <Text style={[appStyles.text, { color: color ?? colors.text, flexShrink: 1, textAlign: 'right' }]}>{v}</Text>
+        <Text
+          style={[
+            appStyles.text,
+            { color: color ?? colors.text, flexShrink: 1, fontWeight: '600', textAlign: 'right' },
+          ]}
+        >
+          {v}
+        </Text>
       ) : (
         v
       )}
@@ -53,15 +176,18 @@ export function Banner({ tone, children }: PropsWithChildren<{ tone: 'red' | 'am
   const c =
     tone === 'red' ? colors.red : tone === 'amber' ? colors.amber : tone === 'green' ? colors.green : colors.muted
   return (
-    <View style={{ backgroundColor: c + '1F', borderColor: c, borderRadius: 10, borderWidth: 1, padding: 10 }}>
-      <Text style={{ color: c, fontSize: 13 }}>{children}</Text>
+    <View style={{ backgroundColor: c + '1A', borderColor: c + '66', borderRadius: 14, borderWidth: 1, padding: 12 }}>
+      <Text style={{ color: c, fontSize: 13, lineHeight: 18 }}>{children}</Text>
     </View>
   )
 }
 
 export function ExplorerLink({ url, label }: { url: string; label: string }) {
   return (
-    <Text style={[appStyles.link, { fontSize: 12 }]} onPress={() => void WebBrowser.openBrowserAsync(url)}>
+    <Text
+      style={[appStyles.link, { fontFamily: 'monospace', fontSize: 12 }]}
+      onPress={() => void WebBrowser.openBrowserAsync(url)}
+    >
       {label}
     </Text>
   )
@@ -81,7 +207,7 @@ export function Segmented<T extends string>({
       style={{
         backgroundColor: colors.card,
         borderColor: colors.border,
-        borderRadius: 10,
+        borderRadius: 999,
         borderWidth: 1,
         flexDirection: 'row',
         padding: 3,
@@ -95,13 +221,13 @@ export function Segmented<T extends string>({
             onPress={() => onChange(o.value)}
             style={{
               alignItems: 'center',
-              backgroundColor: on ? colors.cardAlt : 'transparent',
-              borderRadius: 8,
+              backgroundColor: on ? colors.white : 'transparent',
+              borderRadius: 999,
               flex: 1,
-              paddingVertical: 7,
+              paddingVertical: 8,
             }}
           >
-            <Text style={{ color: on ? colors.text : colors.muted, fontSize: 13, fontWeight: on ? '700' : '400' }}>
+            <Text style={{ color: on ? colors.darkInk : colors.muted, fontSize: 12.5, fontWeight: on ? '700' : '500' }}>
               {o.label}
             </Text>
           </Pressable>
@@ -113,7 +239,7 @@ export function Segmented<T extends string>({
 
 export function Field({ label, hint, ...props }: TextInputProps & { label: string; hint?: string }) {
   return (
-    <View style={{ gap: 4 }}>
+    <View style={{ gap: 5 }}>
       <Text style={appStyles.muted}>{label}</Text>
       <TextInput
         placeholderTextColor={colors.muted}
@@ -129,32 +255,38 @@ export function Field({ label, hint, ...props }: TextInputProps & { label: strin
 
 export type ActionResult = { ok: true; text: string; signature?: string } | { ok: false; text: string }
 
-/** Bouton qui lance une action asynchrone (signature MWA), se bloque pendant l'envoi et affiche le résultat. */
+/**
+ * Bouton Pill inspiré de Stocks.ai (Frame 1:91 & 1:20061, rounded-[32px]) :
+ * lance une action asynchrone (signature MWA), se bloque pendant l'envoi et affiche le résultat.
+ */
 export function ActionButton({
   title,
   onPress,
   tone = 'accent',
   disabled,
   big,
+  iconGlyph,
 }: {
   title: string
   onPress: () => Promise<string | void>
   tone?: 'accent' | 'red' | 'green' | 'amber' | 'muted'
   disabled?: boolean
   big?: boolean
+  iconGlyph?: string
 }) {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<ActionResult | null>(null)
   const bg =
     tone === 'red'
-      ? colors.killBg
+      ? colors.red
       : tone === 'green'
-        ? '#15803D'
+        ? colors.green
         : tone === 'amber'
-          ? '#B45309'
+          ? colors.amber
           : tone === 'muted'
-            ? colors.cardAlt
-            : colors.text
+            ? colors.pillDark
+            : colors.white
+  const fg = tone === 'accent' || tone === 'green' || tone === 'amber' ? colors.darkInk : colors.white
 
   async function run() {
     if (busy) return
@@ -178,17 +310,53 @@ export function ActionButton({
         style={({ pressed }) => ({
           alignItems: 'center',
           backgroundColor: bg,
-          borderRadius: big ? 18 : 10,
-          opacity: disabled ? 0.4 : pressed ? 0.8 : 1,
-          paddingVertical: big ? 26 : 12,
+          borderRadius: 32,
+          flexDirection: 'row',
+          justifyContent: 'center',
+          minHeight: big ? 60 : 52,
+          opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
+          paddingHorizontal: 18,
+          paddingVertical: big ? 16 : 13,
+          gap: 10,
         })}
       >
         {busy ? (
-          <ActivityIndicator color={tone === 'accent' || tone === undefined ? colors.bg : '#fff'} />
+          <ActivityIndicator color={fg} />
         ) : (
-          <Text style={{ color: tone === 'accent' || tone === undefined ? colors.bg : '#fff', fontSize: big ? 28 : 15, fontWeight: '800', letterSpacing: big ? 4 : 0 }}>
-            {title}
-          </Text>
+          <>
+            {iconGlyph ? (
+              <View
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: tone === 'muted' ? colors.white : 'rgba(13,13,13,0.14)',
+                  borderRadius: 14,
+                  height: 28,
+                  justifyContent: 'center',
+                  width: 28,
+                }}
+              >
+                <Text
+                  style={{
+                    color: tone === 'muted' ? colors.darkInk : fg,
+                    fontSize: 13,
+                    fontWeight: '800',
+                  }}
+                >
+                  {iconGlyph}
+                </Text>
+              </View>
+            ) : null}
+            <Text
+              style={{
+                color: fg,
+                fontSize: big ? 18 : 15,
+                fontWeight: '700',
+                letterSpacing: big ? 0.5 : -0.2,
+              }}
+            >
+              {title}
+            </Text>
+          </>
         )}
       </Pressable>
       {result ? (
@@ -198,7 +366,7 @@ export function ActionButton({
             {result.signature ? (
               <ExplorerLink
                 url={`https://explorer.solana.com/tx/${result.signature}?cluster=devnet`}
-                label="View on Explorer"
+                label="View on Explorer ↗"
               />
             ) : null}
           </View>

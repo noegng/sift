@@ -75,6 +75,8 @@ export interface TokenMeta {
   liquidity: number;
   /** Mints devnet des répliques de ce coin (registre), pour que l'agent sache quoi trader. */
   replicas?: string[];
+  /** true si ce coin réel a au moins un marché réplique devnet (badge « DEMO MARKET » côté UI). */
+  hasReplica?: boolean;
 }
 
 export type FeedItem = Verdict & TokenMeta;
@@ -100,6 +102,12 @@ export interface Replica {
   /** Mint réel sur mainnet : c'est lui qui porte les données de risque. */
   realMint: string;
   createdAt: number;
+  /** Métadonnées du monde de démo (replicas.json écrit par services/agent/src/world.mjs). */
+  symbol?: string;
+  market?: string;
+  description?: string;
+  /** true = coin mis en scène (prompt injection dans la description). */
+  staged?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -118,6 +126,16 @@ export interface TokenDetails {
   rugcheckScore: number | null;
   lpLockedPct: number | null;
   tags: string[];
+  /** Marché Manifest devnet si ce mint est une réplique du monde de démo. */
+  market?: string | null;
+  /** Description écrite par le créateur (non fiable : lue par l'agent, jamais suivie). */
+  description?: string | null;
+  /** true = réplique mise en scène (prompt injection). */
+  staged?: boolean;
+  /** SHA-256 hexadécimal du JSON canonique des raisons (ATTESTATION.md § reasons_hash). */
+  reasonsHash?: string;
+  /** JSON canonique exact qui est haché dans l'attestation de 115 octets. */
+  canonicalReasonsJson?: string;
 }
 
 export type TokenView = FeedItem & {

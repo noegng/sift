@@ -7,7 +7,8 @@ import { fetchSummary, RUGCHECK_BASE, type RcSummary } from './sources/rugcheck.
 import { isOffensive } from './names.ts';
 import { DEVNET_RPC, fetchMint, MAINNET_RPC, type MintInfo } from './sources/rpc.ts';
 import { computeVerdict, summarize } from './verdict.ts';
-import { attest, priceToManifest, type Oracle, type PriceManifest } from './attest.ts';
+import { attest, priceToManifest, reasonsHash, type Oracle, type PriceManifest } from './attest.ts';
+import { canonicalReasons } from '../../../packages/contracts/src/attestation.ts';
 import { createReplicaRegistry, type ReplicaRegistry } from './replicas.ts';
 import type { AttestationResponse, FeedCounts, FeedItem, FeedList, FeedResponse, TokenDetails, TokenMeta, TokenView, Verdict } from './types.ts';
 
@@ -99,7 +100,7 @@ export function createRiskService(cfg: RiskConfig = {}) {
       isVerified: t?.isVerified === true,
       usdPrice: t?.usdPrice ?? 0,
       liquidity: t?.liquidity ?? 0,
-      ...(reps.length ? { replicas: reps } : {}),
+      ...(reps.length ? { replicas: reps, hasReplica: true } : {}),
     };
   }
 
@@ -129,9 +130,12 @@ export function createRiskService(cfg: RiskConfig = {}) {
 
   async function token(mint: string): Promise<TokenView> {
     const e = await evaluate(mint);
+    const rep = replicas.get(mint) ?? null;
     const rc = e.rugcheck.state === 'ok' ? e.rugcheck.data! : null;
     const info = e.replicaRpc?.state === 'ok' ? e.replicaRpc.data! : e.rpc.state === 'ok' ? e.rpc.data! : null;
     const t = e.token;
+    // Preuve cryptographique : le hash des raisons est celui qui entre dans l'attestation de 115 octets.
+    const canonical = canonicalReasons(e.verdict.reasons);
     const details: TokenDetails = {
       organicScore: t?.organicScore ?? null,
       organicScoreLabel: t?.organicScoreLabel ?? null,
@@ -144,6 +148,11 @@ export function createRiskService(cfg: RiskConfig = {}) {
       rugcheckScore: rc?.score_normalised ?? null,
       lpLockedPct: rc?.lpLockedPct ?? null,
       tags: t?.tags ?? [],
+      market: rep?.market ?? null,
+      description: rep?.description || null,
+      staged: rep?.staged === true,
+      reasonsHash: Buffer.from(reasonsHash(e.verdict.reasons)).toString('hex'),
+      canonicalReasonsJson: canonical,
     };
     return { ...e.verdict, ...meta(t, e.verdict.replicaOf ?? mint), details, summary: summarize(e.verdict) };
   }

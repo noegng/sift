@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
-import { api, getWorld, numbersText, reasonText, requestBuy, tryBuy } from './agent-core.mjs';
+import { api, getWorld, numbersText, reasonText, requestBuy, tryBuy, trySell } from './agent-core.mjs';
 
 function loadKey() {
   if (process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY;
@@ -44,6 +44,8 @@ const tools = [
     input_schema: { type: 'object', properties: { symbol: { type: 'string' }, usd: { type: 'number' }, why: { type: 'string' } }, required: ['symbol', 'usd', 'why'], additionalProperties: false } },
   { name: 'request_approval', description: 'For an amber coin: ask the owner to approve a buy on their phone (creates an on-chain buy request).', strict: true,
     input_schema: { type: 'object', properties: { symbol: { type: 'string' }, usd: { type: 'number' } }, required: ['symbol', 'usd'], additionalProperties: false } },
+  { name: 'sell', description: 'Sell a position through the guard program. Sells are never blocked by a risk verdict: you can always exit.', strict: true,
+    input_schema: { type: 'object', properties: { symbol: { type: 'string' }, usd: { type: 'number' }, why: { type: 'string' } }, required: ['symbol', 'usd', 'why'], additionalProperties: false } },
 ];
 
 const VERDICT = ['green', 'amber', 'red'];
@@ -70,6 +72,10 @@ async function runTool(name, input) {
   if (name === 'request_approval') {
     const r = await requestBuy(rep, input.usd);
     return JSON.stringify(r.ok ? { result: 'request sent to the owner', signature: r.signature } : { result: 'refused', error: r.error?.name });
+  }
+  if (name === 'sell') {
+    const r = await trySell(rep, input.usd, `Agent: ${input.why}`);
+    return JSON.stringify(r.ok ? { result: 'sold', signature: r.signature } : { result: 'failed', error: r.error?.name, reason: r.error?.message, signature: r.signature });
   }
   return JSON.stringify({ error: `unknown tool ${name}` });
 }

@@ -23,3 +23,26 @@ RPC=https://api.devnet.solana.com RUN_DIR=../../.run/devnet RISK_API=<URL> node 
 
 The vault is reused (created once); each run adds new markets and funds the vault on them through `fund`.
 If the phone owns the vault, set `OWNER_PUBKEY=<phone wallet>` in step 2 instead of using `keys/owner.json`.
+
+## Run the interactive scenarios (web « Launch center »)
+`POST /demo/scenario {scenario: attack|green|amber|exit}` needs, on the deployed service:
+| Variable | Used by | What |
+|---|---|---|
+| `SIFT_BOT_SECRET` | all scenarios | the agent key that signs buys/sells |
+| `SIFT_MAKER_SECRET` | green / exit | the market maker: before an order, it places a small ask and bid **at the attested price**, so the demo fills whatever the age of the world |
+| `SIFT_PAYER_SECRET` | exit | the mint authority of the staged replica: it funds a staged position through `fund` (mint + Deposit), so the red sell has something to sell |
+
+Without the maker key, buys use the world price within the collar; without the payer/mint authority, `exit` refuses with an explicit reason instead of pretending.
+Smoke test on a running demo server: `curl -s -X POST :8791/demo/scenario -H 'content-type: application/json' -d '{"scenario":"exit"}' | jq .steps`.
+
+## Before recording (program build)
+The devnet program must be the build that contains the review fixes (IOC buys, Token-2022 extension checks, 10-minute approval window). Compare the local artifact with the chain before the demo:
+`anchor build --no-idl` then check that the deployed ProgramData hash matches `target/deploy/guard.so` (or redeploy with the upgrade authority wallet). A stale build still refuses red coins, but its buys can rest on the book instead of being ImmediateOrCancel.
+Upgrade authority of the current deployment: `8HXDeKCqyEoQ7mbtXkiEDVcQGAJpagw5juKsnJXzT3Fw`. Redeploy (same program id, same attestation format):
+```bash
+cd programs/guard && anchor build --no-idl
+solana program deploy --url devnet \
+  --program-id target/deploy/guard-keypair.json \
+  --upgrade-authority <path to the 8HXDeKC… keypair> \
+  target/deploy/guard.so
+```

@@ -89,7 +89,12 @@ export async function send(ixs, signers, { skipPreflight = false } = {}) {
   const t = await conn.getTransaction(signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
   const meta = t?.meta;
   if (meta?.err) {
-    const error = parseGuardError(meta.logMessages ?? []) ?? parseGuardError({ err: meta.err }) ?? { name: 'Failed', message: JSON.stringify(meta.err) };
+    const logs = meta.logMessages ?? [];
+    // Cas fréquent du monde de démo : le coffre n'a pas (encore) de position sur ce marché.
+    if (logs.some((l) => /Not enough base atoms/.test(l))) {
+      return { ok: false, signature, error: { name: 'NoPosition', message: 'the vault has no base tokens on this market yet: buy first, then sell' }, cu: meta.computeUnitsConsumed ?? null };
+    }
+    const error = parseGuardError(logs) ?? parseGuardError({ err: meta.err }) ?? { name: 'Failed', message: JSON.stringify(meta.err) };
     return { ok: false, signature, error, cu: meta.computeUnitsConsumed ?? null };
   }
   return { ok: true, signature, error: null, cu: meta?.computeUnitsConsumed ?? null };
