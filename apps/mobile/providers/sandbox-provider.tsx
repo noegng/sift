@@ -11,6 +11,10 @@ interface SandboxContextValue {
   keypair: Keypair | null
   loading: boolean
   create: () => Promise<Keypair>
+  /** Génère et stocke la clé SANS la publier : le parcours se déroule avant que l'app passe en mode propriétaire. */
+  generate: () => Promise<Keypair>
+  /** Publie la clé (fin du parcours) : l'app affiche alors le coffre. */
+  commit: (kp: Keypair) => void
   reset: () => Promise<void>
 }
 
@@ -18,6 +22,8 @@ const SandboxContext = createContext<SandboxContextValue>({
   keypair: null,
   loading: true,
   create: async () => Keypair.generate(),
+  generate: async () => Keypair.generate(),
+  commit: () => {},
   reset: async () => {},
 })
 
@@ -70,14 +76,22 @@ export function SandboxProvider({ children }: PropsWithChildren) {
     return kp
   }, [])
 
+  const generate = useCallback(async () => {
+    const kp = Keypair.generate()
+    await writeSecret(Buffer.from(kp.secretKey).toString('base64'))
+    return kp
+  }, [])
+
+  const commit = useCallback((kp: Keypair) => setKeypair(kp), [])
+
   const reset = useCallback(async () => {
     await writeSecret(null)
     setKeypair(null)
   }, [])
 
   const value = useMemo<SandboxContextValue>(
-    () => ({ keypair, loading, create, reset }),
-    [keypair, loading, create, reset],
+    () => ({ keypair, loading, create, generate, commit, reset }),
+    [keypair, loading, create, generate, commit, reset],
   )
   return <SandboxContext.Provider value={value}>{children}</SandboxContext.Provider>
 }

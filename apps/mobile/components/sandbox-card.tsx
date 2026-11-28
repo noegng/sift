@@ -15,6 +15,7 @@ import { createSandboxVault } from '@/lib/sandbox'
 import { formatError } from '@/utils/format-error'
 import { useSandbox } from '@/providers/sandbox-provider'
 import { useSettings } from '@/providers/settings-provider'
+import { AppConfig } from '@/constants/app-config'
 
 type StepState = 'idle' | 'run' | 'ok' | 'err'
 type Step = { key: string; label: string; state: StepState; sig?: string | null; detail?: string }
@@ -29,14 +30,15 @@ const INITIAL: Step[] = [
 const MIN_LAMPORTS = 30_000_000 // 0,03 SOL : de quoi payer le rent du coffre et les frais
 
 export function SandboxCard() {
-  const { keypair, create, reset } = useSandbox()
+  const { keypair, create, generate, commit, reset } = useSandbox()
   const { connection } = useMobileWallet()
-  const { apiUrl } = useSettings()
+  const { apiUrl, update } = useSettings()
   const health = useHealth()
   const qc = useQueryClient()
   const [steps, setSteps] = useState<Step[]>(INITIAL)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [blocked, setBlocked] = useState(false)
   const starting = useRef(false)
   // Limites du coffre, réglées au curseur avant la création.
   const [perTrade, setPerTrade] = useState(25)
@@ -52,9 +54,10 @@ export function SandboxCard() {
     starting.current = true
     setBusy(true)
     setError(null)
+    setBlocked(false)
     setSteps(INITIAL)
     try {
-      const kp = keypair ?? (await create())
+      const kp = keypair ?? (await generate())
       mark('keys', 'ok', { detail: kp.publicKey.toBase58() })
 
       const lamports = await connection.getBalance(kp.publicKey)
@@ -96,12 +99,16 @@ export function SandboxCard() {
       if (!res.ok) throw new Error(body?.error ?? `HTTP ${res.status}`)
       mark('agent', 'ok', { detail: `${(body.steps ?? []).length} agent decisions` })
 
+      // Le parcours est fini : on publie la clé, l'app passe sur le coffre sans démonter cette carte en route.
+      commit(kp)
       await qc.invalidateQueries({ queryKey: ['vault'] })
       await qc.invalidateQueries({ queryKey: ['requests'] })
       await qc.invalidateQueries({ queryKey: ['journal'] })
     } catch (e) {
       const msg = formatError(e)
       setError(msg)
+      // Plafond du funder (429) ou funder à sec (503) : proposer tout de suite le coffre de démo en lecture seule.
+      setBlocked(/too many|429|daily sandbox|temporarily exhausted|retry in/i.test(msg))
       setSteps((prev) => prev.map((s) => (s.state === 'run' ? { ...s, state: 'err', detail: msg } : s)))
     } finally {
       setBusy(false)
@@ -173,9 +180,29 @@ export function SandboxCard() {
       ))}
 
       {error ? (
-        <Text style={{ color: colors.red, fontSize: 12.5, lineHeight: 18 }} numberOfLines={4}>
-          {error}
-        </Text>
+        <View style={{ gap: 8 }}>
+          <Text style={{ color: colors.red, fontSize: 12.5, lineHeight: 18 }} numberOfLines={4}>
+            {error}
+          </Text>
+          {blocked ? (
+            <ActionButton
+              title="Inspect the demo vault instead"
+              tone="muted"
+              iconGlyph="→"
+              onPress={async () => {
+                let owner = AppConfig.defaultDemoOwner
+                try {
+                  const w = await api.world(apiUrl)
+                  if (w.owner) owner = w.owner
+                } catch {
+                  // serveur sans /world : on garde la clé de démo déployée
+                }
+                await reset()
+                update({ demoOwner: owner })
+              }}
+            />
+          ) : null}
+        </View>
       ) : null}
 
       {!started ? (
