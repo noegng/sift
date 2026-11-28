@@ -15,6 +15,8 @@ import type { AttestationResponse, FeedCounts, FeedItem, FeedList, FeedResponse,
 export interface RiskConfig {
   fetch?: FetchLike;
   timeoutMs?: number;
+  /** Durée pendant laquelle un échec RugCheck (hors 429) est gardé, 0 pour toujours réessayer. Défaut 120 s. */
+  rugcheckErrorTtlMs?: number;
   /** Durée du cache mémoire, 30 à 60 s conseillé. */
   cacheTtlMs?: number;
   jupiterBase?: string;
@@ -83,7 +85,7 @@ export function createRiskService(cfg: RiskConfig = {}) {
   const jupToken = (mint: string) =>
     cache.get<JupToken | null>(`jup:${mint}`, () => fetchToken(mint, { ...http, baseUrl: cfg.jupiterBase ?? JUPITER_BASE }));
   const rugcheck = (mint: string) =>
-    cache.get<RcSummary>(`rc:${mint}`, () => fetchSummary(mint, { ...http, baseUrl: cfg.rugcheckBase ?? RUGCHECK_BASE, acquire: rcAcquire, retryDelayMs: cfg.rugcheckRetryMs }));
+    cache.get<RcSummary>(`rc:${mint}`, () => fetchSummary(mint, { ...http, baseUrl: cfg.rugcheckBase ?? RUGCHECK_BASE, acquire: rcAcquire, retryDelayMs: cfg.rugcheckRetryMs }), { errorTtlMs: cfg.rugcheckErrorTtlMs ?? 120_000 });
   const mainnetMint = (mint: string) =>
     cache.get<MintInfo>(`rpcm:${mint}`, () => fetchMint(mint, { ...http, url: cfg.mainnetRpc ?? MAINNET_RPC }));
   const devnetMint = (mint: string) =>

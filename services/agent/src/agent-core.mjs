@@ -291,16 +291,15 @@ function verdictOf(v) {
 
 /** Répliques du monde courant, avec leur verdict live (une requête /token par réplique, servie par le cache du serveur de risque). */
 async function liveReplicas() {
-  const out = [];
-  for (const rep of world.replicas) {
+  // En parallèle : une source lente (RugCheck qui expire sur un coin mort) ne s'additionne plus réplique après réplique.
+  return Promise.all(world.replicas.map(async (rep) => {
     try {
       const v = await api(`/token/${rep.devnetMint}`);
-      out.push({ rep, verdict: verdictOf(v), reasons: (v.reasons ?? []).map((x) => x.code), summary: v.summary });
+      return { rep, verdict: verdictOf(v), reasons: (v.reasons ?? []).map((x) => x.code), summary: v.summary };
     } catch (e) {
-      out.push({ rep, verdict: 2, reasons: ['RISK_SERVER_UNREACHABLE'], summary: String(e.message).slice(0, 120) });
+      return { rep, verdict: 2, reasons: ['RISK_SERVER_UNREACHABLE'], summary: String(e.message).slice(0, 120) };
     }
-  }
-  return out;
+  }));
 }
 
 function stepOf(label, r) {

@@ -21,10 +21,10 @@ On Solana, memecoin volume and holder counts are manufactured: bundled supply he
 6. Read the agent journal: every buy, sell, approval request and refusal, each with its transaction; click one to replay the checkpoint.
 
 ### On a phone (Seeker track), about 1–3 minutes
-- **Option A — Zero install, full signing (any phone / browser, ~1 minute):** Open `/mobile/` on the live URL (or `http://<your-mac-lan-ip>:8797/mobile/` on local Wi-Fi), then **Vault → Start a sandbox vault**. The page generates a devnet key **on your device**, the server sends it 0.05 SOL, you create your own vault and the agent trades for it. **Approve** and **KILL** are real devnet transactions signed by that key (visible in the explorer); **Reset sandbox** forgets it. The demo vault can also be inspected read-only (**Inspect Live Demo Vault**), and the four scenarios (**Replay Attack**, **Green Buy**, **Amber Request**, **Exit**) run without any wallet.
+- **Option A — Zero install, full signing (any phone / browser, ~1 minute):** Open `/mobile/` on the live URL (or `http://<your-mac-lan-ip>:8797/mobile/` on local Wi-Fi), then **Vault → Start my vault** (set the per-trade cap, daily budget and price collar first). The page generates a devnet key **on your device**, the server sends it 0.05 SOL, you create your own vault and the agent trades for it. **Approve** and **KILL** are real devnet transactions signed by that key (visible in the explorer); **Reset sandbox** forgets it. The demo vault can also be inspected read-only (**Inspect demo vault**), and the four scenarios (**Replay Attack**, **Green Buy**, **Amber Request**, **Exit**) run without any wallet.
 - **Option B — Sign with your own phone wallet, Android / Solana Mobile Seeker (~3 minutes):**
-  1. Install the standalone APK (`app-release.apk` / GitHub release — connects to the public Railway server out of the box) and a devnet MWA wallet (Seed Vault on Seeker, or Solana Mobile's Fake Wallet); get a little devnet SOL.
-  2. **Vault → Connect MWA Wallet → Sign & create vault** (or start a sandbox vault to explore without SOL).
+  1. Install the standalone APK (`sift.apk` in the GitHub release — connects to the public Railway server out of the box) and a devnet MWA wallet (Seed Vault on Seeker, or Solana Mobile's Fake Wallet); get a little devnet SOL.
+  2. **Vault → Connect MWA Wallet → Create my vault** (or start a sandbox vault to explore without SOL).
   3. **Test the on-chain guard**: run single scenarios or the 3-step demo; the booby-trapped coin is refused on-chain (the phone vibrates).
   4. **Approvals**: approve or reject the amber buy with one MWA signature. **Kill**: stop the agent, then lift it.
 
@@ -94,8 +94,9 @@ Native Android app from the official template (`npx solana-mobile@latest create`
 | Suite | Result | Run |
 |---|---|---|
 | guard program, end to end on a local validator with the real Manifest program | **71 / 71** checks, incl. forged verdict, spoofed Ed25519 offsets, replay on another vault, mint authority still active, Token-2022 traps, budget, kill (see `docs/SECURITY.md`) | `programs/guard/tests/run.sh` |
-| risk server (verdict rules on recorded mainnet data, attestation bytes vs. shared fixture, fail-closed) | **47 / 47** | `cd services/risk && npm test` |
-| program client (discriminators, layouts, PDAs, errors) | **5 / 5** | `cd packages/guard-client && npm test` |
+| risk server (verdict rules on recorded mainnet data, attestation bytes vs. shared fixture, fail-closed) | **50 / 50** | `cd services/risk && npm test` |
+| program client (discriminators, layouts, PDAs, errors, browser-side signature check) | **8 / 8** | `cd packages/guard-client && npm test` |
+| devnet sandbox funding (caps per address, per IP, per day, funder floor) | **10 / 10** | `node --test services/app/test/*.test.mjs` |
 
 A bought green coin costs ~14-16k compute units, attestation included.
 

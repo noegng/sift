@@ -91,6 +91,22 @@ test('cache: one network call per key within TTL, errors not cached, concurrent 
   assert.ok(LISTS.trending1h.length > 0);
 });
 
+test('cache: errorTtlMs keeps a failure for that long, never a 429', async () => {
+  let t = 0;
+  const c = createCache(1000, () => t);
+  let m = 0;
+  const timeout = async () => { m++; return { state: 'error' as const, error: 'timeout after 15000 ms' }; };
+  await c.get('rc', timeout, { errorTtlMs: 5000 });
+  t = 4999; await c.get('rc', timeout, { errorTtlMs: 5000 });
+  assert.equal(m, 1);
+  t = 5000; await c.get('rc', timeout, { errorTtlMs: 5000 });
+  assert.equal(m, 2);
+  let k = 0;
+  const limited = async () => { k++; return { state: 'error' as const, error: 'HTTP 429' }; };
+  await c.get('rl', limited, { errorTtlMs: 5000 }); await c.get('rl', limited, { errorTtlMs: 5000 });
+  assert.equal(k, 2);
+});
+
 test('limiter: at most N calls per window', async () => {
   const acquire = createLimiter(3, 100);
   const t0 = Date.now();

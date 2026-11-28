@@ -1,6 +1,7 @@
 // « Start a sandbox vault » : clé devnet générée dans l'appareil, 0,05 SOL envoyés par le serveur, coffre créé et
 // signé par le visiteur, puis l'agent trade pour lui. Tout est réel sur devnet ; le serveur ne détient aucune clé
 // de propriétaire et chaque visiteur n'arrête que son propre coffre.
+import type { Keypair } from '@solana/web3.js'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMobileWallet } from '@wallet-ui/react-native-web3js'
 import { useRef, useState } from 'react'
@@ -40,6 +41,9 @@ export function SandboxCard() {
   const [error, setError] = useState<string | null>(null)
   const [blocked, setBlocked] = useState(false)
   const starting = useRef(false)
+  // Clé générée par un essai précédent qui a échoué en route : on la réutilise (déjà financée, coffre peut-être
+  // créé). Sans ça, chaque relance créait une nouvelle clé, coûtait 0,05 SOL et menait au plafond par IP (429).
+  const pending = useRef<Keypair | null>(null)
   // Limites du coffre, réglées au curseur avant la création.
   const [perTrade, setPerTrade] = useState(25)
   const [daily, setDaily] = useState(100)
@@ -56,9 +60,12 @@ export function SandboxCard() {
     setError(null)
     setBlocked(false)
     setSteps(INITIAL)
+    let stage = 'keys'
     try {
-      const kp = keypair ?? (await generate())
+      const kp = keypair ?? pending.current ?? (await generate())
+      pending.current = kp
       mark('keys', 'ok', { detail: kp.publicKey.toBase58() })
+      stage = 'fund'
 
       const lamports = await connection.getBalance(kp.publicKey)
       if (lamports < MIN_LAMPORTS) {
@@ -69,6 +76,7 @@ export function SandboxCard() {
         mark('fund', 'ok', { detail: 'already funded on devnet' })
       }
 
+      stage = 'vault'
       const bot = health.data?.bot
       const oracle = health.data?.oracle
       if (!bot || !oracle) throw new Error('The risk server did not expose the demo agent or oracle key.')
@@ -89,6 +97,7 @@ export function SandboxCard() {
         mark('vault', 'ok', { detail: 'already on devnet' })
       }
 
+      stage = 'agent'
       mark('agent', 'run')
       const res = await fetch(`${apiUrl}/demo/try`, {
         method: 'POST',
@@ -101,14 +110,16 @@ export function SandboxCard() {
 
       // Le parcours est fini : on publie la clé, l'app passe sur le coffre sans démonter cette carte en route.
       commit(kp)
+      pending.current = null
       await qc.invalidateQueries({ queryKey: ['vault'] })
       await qc.invalidateQueries({ queryKey: ['requests'] })
       await qc.invalidateQueries({ queryKey: ['journal'] })
     } catch (e) {
       const msg = formatError(e)
       setError(msg)
-      // Plafond du funder (429) ou funder à sec (503) : proposer tout de suite le coffre de démo en lecture seule.
-      setBlocked(/too many|429|daily sandbox|temporarily exhausted|retry in/i.test(msg))
+      // Plafond du funder (429) ou funder à sec (503) au financement : proposer le coffre de démo en lecture seule.
+      // Jamais après la création du coffre : « Inspect » efface la clé, on perdrait le coffre du visiteur.
+      setBlocked(stage === 'fund' && /too many|429|daily sandbox|temporarily exhausted|retry in/i.test(msg))
       setSteps((prev) => prev.map((s) => (s.state === 'run' ? { ...s, state: 'err', detail: msg } : s)))
     } finally {
       setBusy(false)
@@ -197,6 +208,7 @@ export function SandboxCard() {
                 } catch {
                   // serveur sans /world : on garde la clé de démo déployée
                 }
+                pending.current = null
                 await reset()
                 update({ demoOwner: owner })
               }}
@@ -259,6 +271,7 @@ export function SandboxCard() {
               onPress={async () => {
                 setSteps(INITIAL)
                 setError(null)
+                pending.current = null
                 await reset()
               }}
             />

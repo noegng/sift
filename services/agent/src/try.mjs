@@ -59,8 +59,11 @@ export async function tryForOwner(ownerStr) {
   // 2. L'agent trade pour ce coffre.
   const target = targetFor(owner);
   const out = [];
+  // Verdicts lus en parallèle (les transactions, elles, restent en série : une seule clé bot).
+  const verdicts = new Map(await Promise.all(markets.filter((x) => !x.staged)
+    .map(async (r) => [r.devnetMint, await api(`/token/${r.devnetMint}`)])));
   for (const r of markets.filter((x) => !x.staged)) {
-    const v = await api(`/token/${r.devnetMint}`);
+    const v = verdicts.get(r.devnetMint);
     if (v.verdict === 2) { out.push({ symbol: r.symbol, kind: 'skipped', ok: true, signature: null, error: null }); continue; }
     // Les données mainnet bougent : le verdict signé quelques secondes plus tard peut différer de celui lu ici.
     // Le programme le dit (NeedsOwnerApproval / NotAmberVerdict) : on passe alors à l'autre chemin, une fois.

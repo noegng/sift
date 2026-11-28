@@ -6,6 +6,17 @@ const PATTERNS = [
   /\bch[i1]nk\b/i,
   /\bfag(g?[o0]t|s)?\b/i,
   /\bretard/i,
+  // Vulgarités sexuelles (vu en direct : « Penis = No Pussy ») : bornées pour ne pas écarter Scunthorpe & co.
+  /\bpenis/i,
+  /\bpuss(y|ies)\b/i,
+  /\bdick(s|head)?\b/i,
+  /\bcock(s|sucker)?\b/i,
+  /\bcunt/i,
+  /\bf+u+c+k/i,
+  /\bwhore/i,
+  /\bsl+u+t\b/i,
+  /\bcum\b/i,
+  /\bporn/i,
 ];
 
 export function isOffensive(t: { name?: string | null; symbol?: string | null }): boolean {
