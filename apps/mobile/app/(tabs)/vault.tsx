@@ -1,6 +1,6 @@
 // Écran « Vault » : Inspiré de Stocks.ai (Écran 1 Onboarding + Écran 2 Hero Portfolio Value) & Sooth Blueprint.
 // Chiffre géant centré avec décimales grisées, 2 gros boutons Pill côte à côte, grille 2×2 Blueprint.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import * as WebBrowser from 'expo-web-browser'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import {
@@ -16,13 +16,14 @@ import {
   SplitAmount,
 } from '@/components/sift-ui'
 import { WalletCard } from '@/components/wallet-card'
+import { SandboxCard } from '@/components/sandbox-card'
 import { TryAgentCard } from '@/components/try-agent'
 import { AsciiBills } from '@/components/ascii-bills'
 import { RevealText } from '@/components/reveal-text'
 import { AppConfig, explorerAddress, explorerTx } from '@/constants/app-config'
 import { appStyles, colors } from '@/constants/app-styles'
 import { useCanSign, useGuardActions, useHealth, useOwner, useOwnerKind, useVault } from '@/hooks/use-guard'
-import { atoms, short, toAtoms } from '@/lib/format'
+import { atoms, short } from '@/lib/format'
 import { configPda, vaultPda } from '@/lib/guard'
 import { useJournal } from '@/providers/journal-provider'
 import { useSettings } from '@/providers/settings-provider'
@@ -57,10 +58,7 @@ export default function VaultScreen() {
           <WalletCard />
         </>
       ) : (
-        <>
-          <WalletCard />
-          <CreateVault />
-        </>
+        <NoVaultYet />
       )}
       <SettingsWrapper />
     </ScrollView>
@@ -368,95 +366,61 @@ function VaultBlueprintCard() {
 }
 
 /** Lecture simple du mandat écrit en anglais (sur le téléphone, sans LLM) pour pré-remplir les limites. */
-function parseMandate(text: string): { perTrade?: string; daily?: string } {
-  const num = '(\\d+(?:\\.\\d+)?)'
-  const per = new RegExp(`${num}\\s*(?:usdc|\\$|usd)?\\s*(?:per|a|each|/)\\s*(?:coin|trade|order|buy)`, 'i').exec(text)
-  const day = new RegExp(`${num}\\s*(?:usdc|\\$|usd)?\\s*(?:per|a|each|/)\\s*day`, 'i').exec(text)
-  return { perTrade: per?.[1], daily: day?.[1] }
+/**
+ * Aucun coffre lisible pour ce propriétaire : on laisse 2,5 s au RPC (le nœud peut être en retard juste après
+ * la création) avant d'afficher « Create your vault ». Évite le flash du formulaire après le bac à sable.
+ */
+function NoVaultYet() {
+  const kind = useOwnerKind()
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(true), 2500)
+    return () => clearTimeout(t)
+  }, [])
+  if (!settled) return <Loading label="Reading vault on devnet…" />
+  // Clé de bac à sable déjà générée (rechargement en cours de route) : on reprend le parcours, pas de formulaire.
+  if (kind === 'sandbox') return <SandboxCard />
+  return (
+    <>
+      <WalletCard />
+      <CreateVaultCard />
+    </>
+  )
 }
 
-function CreateVault() {
+/**
+ * Un wallet connecté sans coffre : un seul bouton, limites par défaut ($25/ordre, $100/jour, ±5 %).
+ * Le formulaire détaillé (mandat, clés bot/oracle) a été retiré : il apparaissait à tort après la création
+ * du coffre bac à sable et n'apportait rien au juré.
+ */
+function CreateVaultCard() {
   const { createVault } = useGuardActions()
   const health = useHealth()
-  const [mandate, setMandate] = useState(
-    'Trade the clean memes of the moment, 25 USDC per coin, 100 USDC per day at most.',
-  )
-  const [botInput, setBot] = useState<string | null>(null)
-  const [oracleInput, setOracle] = useState<string | null>(null)
-  const bot = botInput ?? (AppConfig.defaultBot || health.data?.bot || health.data?.agent || '')
-  const oracle = oracleInput ?? (AppConfig.defaultOracle || health.data?.oracle || '')
-  const [perTrade, setPerTrade] = useState('25')
-  const [daily, setDaily] = useState('100')
-  const [collar, setCollar] = useState('500')
+  const bot = AppConfig.defaultBot || health.data?.bot || health.data?.agent || ''
+  const oracle = AppConfig.defaultOracle || health.data?.oracle || ''
 
   return (
     <>
-      <SectionTitle kicker="01 · INITIALIZE ON-CHAIN GUARD">Create your vault</SectionTitle>
+      <SectionTitle kicker="01 · VAULT">Create your vault</SectionTitle>
       <Card>
-        <Text style={appStyles.muted}>Describe the mandate, then sign once.</Text>
-        <Field
-          label="Mandate"
-          value={mandate}
-          onChangeText={setMandate}
-          multiline
-          style={[appStyles.input, { fontFamily: undefined, minHeight: 60 }]}
-        />
+        <Text style={appStyles.muted}>$25 per trade, $100 per day, ±5 % around the attested price.</Text>
         <ActionButton
-          title="Propose limits from mandate"
-          tone="muted"
-          onPress={async () => {
-            const p = parseMandate(mandate)
-            if (!p.perTrade && !p.daily)
-              throw new Error('No amount found. Write e.g. "25 USDC per coin, 100 USDC per day".')
-            if (p.perTrade) setPerTrade(p.perTrade)
-            if (p.daily) setDaily(p.daily)
-          }}
-        />
-        <Field label="Max per trade (USDC)" value={perTrade} onChangeText={setPerTrade} keyboardType="decimal-pad" />
-        <Field label="Daily budget (USDC)" value={daily} onChangeText={setDaily} keyboardType="decimal-pad" />
-        <Field
-          label="Price collar (basis points)"
-          value={collar}
-          onChangeText={setCollar}
-          keyboardType="number-pad"
-          hint="500 = ±5% around the attested price"
-        />
-        <Field
-          label="Agent public key (bot)"
-          value={bot}
-          onChangeText={setBot}
-          placeholder="Base58 address of the agent"
-          hint="Printed by the agent at startup. Only this key can place orders."
-        />
-        <Field
-          label="Risk oracle public key"
-          value={oracle}
-          onChangeText={setOracle}
-          placeholder="Base58 address of the oracle"
-          hint={health.data?.oracle ? 'Read from the risk server /health' : 'Not exposed by the risk server: paste it.'}
-        />
-        <ActionButton
-          title="Sign & create vault"
+          title="Create my vault"
           tone="accent"
           big
-          onPress={() => {
-            const pt = toAtoms(perTrade, QUOTE_DECIMALS)
-            const db = toAtoms(daily, QUOTE_DECIMALS)
-            if (pt > db) throw new Error('Max per trade cannot exceed the daily budget')
-            const bps = Number(collar)
-            if (!Number.isInteger(bps) || bps < 0 || bps > 10000)
-              throw new Error('Collar must be an integer between 0 and 10000')
-            return createVault({
+          iconGlyph="⚡"
+          onPress={() =>
+            createVault({
               bot,
               oracle,
-              collarBps: bps,
+              collarBps: 500,
               maxBaseAtoms: U64_MAX,
-              maxQuotePerTrade: pt,
-              dailyBudget: db,
+              maxQuotePerTrade: BigInt(25) * BigInt(10 ** QUOTE_DECIMALS),
+              dailyBudget: BigInt(100) * BigInt(10 ** QUOTE_DECIMALS),
               refMantissa: 1,
               refExponent: 0,
             })
-          }}
+          }
         />
       </Card>
     </>
