@@ -56,6 +56,30 @@ const types = {
 };
 const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(body)); };
 let lastReplay = 0, busy = false;
+
+// Tous les coffres Sift sur devnet, lus sur la chaîne (getProgramAccounts, comptes Config de 161 octets), en cache 60 s.
+const { decodeConfig } = await import('../../packages/guard-client/src/index.js');
+const VAULT_RPC = process.env.RPC_DEVNET ?? process.env.RPC ?? 'https://api.devnet.solana.com';
+let vaultsCache = { at: 0, body: null };
+async function listVaults() {
+  if (vaultsCache.body && Date.now() - vaultsCache.at < 60_000) return vaultsCache.body;
+  const r = await fetch(VAULT_RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+    jsonrpc: '2.0', id: 1, method: 'getProgramAccounts',
+    params: ['6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m', { encoding: 'base64', filters: [{ dataSize: 161 }] }],
+  }) });
+  const j = await r.json();
+  if (!Array.isArray(j.result)) throw new Error(j.error?.message ?? 'RPC error');
+  const now = Math.floor(Date.now() / 1000);
+  const vaults = j.result.map(({ pubkey, account }) => {
+    const c = decodeConfig(Buffer.from(account.data[0], 'base64'));
+    const sameDay = now - c.dayStartTs < 86_400;
+    return { config: pubkey, owner: String(c.owner), bot: String(c.bot), oracle: String(c.oracle), killed: c.killed,
+      collarBps: c.collarBps, dailyBudget: Number(c.dailyBudget) / 1e6, spentToday: sameDay ? Number(c.spentToday) / 1e6 : 0,
+      maxPerTrade: c.maxQuotePerTrade === null ? null : Number(c.maxQuotePerTrade) / 1e6, requests: c.requestNonce, dayStart: c.dayStartTs };
+  }).sort((a, b) => b.dayStart - a.dayStart);
+  vaultsCache = { at: Date.now(), body: { fetchedAt: now, vaults } };
+  return vaultsCache.body;
+}
 let lastScenario = 0;
 
 // Listes du flux : on sert tout de suite la dernière liste calculée (horodatée : fetchedAt) et on la recalcule en
@@ -117,6 +141,9 @@ createServer(async (req, res) => {
       return res.end(hit.body);
     }
     if (FEEDS.includes(list)) void refreshFeed(list);
+  }
+  if (req.method === 'GET' && path === '/vaults') {
+    try { return json(res, 200, await listVaults()); } catch (e) { return json(res, 502, { error: String(e.message).slice(0, 200) }); }
   }
   if (path === '/demo/try' && req.method === 'POST') {
     // « Try the agent » : alimente le coffre d'un juré sur les marchés de démo et fait trader l'agent pour lui.

@@ -812,3 +812,29 @@ h3{font-weight:500;letter-spacing:-.01em}
 @media(max-width:640px){.vbar{grid-template-columns:70px minmax(0,1fr) 54px}.vbar-num{display:none}.ledger th:nth-child(5),.ledger td:nth-child(5){display:none}}
 
 .brand{text-decoration:none;color:var(--ink)}
+
+/* coffre : billets ASCII derrière la section */
+.vault-band{position:relative;isolation:isolate}
+.ascii-bills{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent)}
+.vault-band .blueprint > *{background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(1.5px)}
+
+.vault-head h2{max-width:15ch}
+@media(max-width:860px){.vault-head h2{max-width:none}.ascii-bills{opacity:.55}}
+
+/* ---------- agents : distribution des rôles ---------- */
+.cast{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--hair-2)}
+.member{padding:26px clamp(14px,1.6vw,22px) 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;border-left:1px solid var(--hair)}
+.member:first-child{border-left:0}
+.face{font:400 15px/1.15 var(--mono);color:var(--ink);margin:0 0 10px;white-space:pre;text-align:left}
+.member h3{font:400 22px/1.1 var(--sans);letter-spacing:-.03em;margin:0}
+.member .role{font:400 10.5px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.member p{font-size:13.5px;color:var(--muted);margin:6px 0 8px;max-width:28ch}
+.member em{font-style:normal;color:var(--ink)}
+.member-stat{font:400 11.5px/1.3 var(--mono);letter-spacing:.04em;color:var(--ink);margin-top:auto}
+.member.hostile .face,.member.hostile .member-stat{color:var(--accent)}
+.member.hostile h3{color:var(--accent)}
+.spent{display:inline-flex;align-items:center;gap:10px}
+.spent-bar{display:inline-block;width:90px;height:6px;border:1px solid var(--hair-2)}
+.spent-bar i{display:block;height:100%;background:var(--ink)}
+@media(max-width:1080px){.cast{grid-template-columns:repeat(3,minmax(0,1fr))}.member:nth-child(4){border-left:0}.member:nth-child(n+4){border-top:1px solid var(--hair)}}
+@media(max-width:640px){.cast{grid-template-columns:repeat(2,minmax(0,1fr))}.member{border-left:0;border-top:1px solid var(--hair)}}

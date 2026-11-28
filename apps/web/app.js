@@ -1,3 +1,4 @@
+import { mountVaultAscii } from './vault-ascii.js';
 // Sift — page publique. Données réelles (serveur de risque + journal de l'agent + coffre lu sur devnet),
 // rien d'inventé. Chaque chiffre affiché vient de l'API ou de la chaîne, jamais du code.
 import { inspectAttestationBytes, verifyEd25519InBrowser, verifyReasonsHashInBrowser } from './crypto-verify.js';
@@ -552,3 +553,6 @@ import { inspectAttestationBytes, verifyEd25519InBrowser, verifyReasonsHashInBro
   setInterval(loadJournal, 8000);
   setInterval(loadWorld, 30000);
 }
+
+const asciiCanvas = document.getElementById('vault-ascii');
+if (asciiCanvas) mountVaultAscii(asciiCanvas);
