@@ -8,7 +8,12 @@ import {
   Connection, Ed25519Program, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, SYSVAR_INSTRUCTIONS_PUBKEY,
   Transaction, TransactionInstruction, sendAndConfirmTransaction,
 } from '@solana/web3.js';
-import { AuthorityType, createMint, getOrCreateAssociatedTokenAccount, mintTo, setAuthority } from '@solana/spl-token';
+import {
+  AccountState, AuthorityType, ExtensionType, TOKEN_2022_PROGRAM_ID, createInitializeDefaultAccountStateInstruction,
+  createInitializeMint2Instruction, createInitializeNonTransferableMintInstruction, createInitializePermanentDelegateInstruction,
+  createInitializeTransferFeeConfigInstruction, createInitializeTransferHookInstruction, createMint, getMintLen,
+  getOrCreateAssociatedTokenAccount, mintTo, setAuthority,
+} from '@solana/spl-token';
 import { encodeAttestation, canonicalReasons, base58Encode } from '../../../packages/contracts/src/attestation.ts';
 const M = createRequire(import.meta.url)('@cks-systems/manifest-sdk');
 
@@ -172,6 +177,47 @@ await send('8. ambre sans le propriétaire', [attest(oracle, { mint: clean, verd
 await send('9. ambre + signature du propriétaire', [attest(oracle, { mint: clean, verdict: AMBER }), order('buy', mClean, clean, 1e9, 98, owner)], [bot, owner], 'OK');
 await send('10. serveur trompé (vert) mais le créateur peut créer', [attest(oracle, { mint: printable, verdict: GREEN }), order('buy', mPrint, printable, 1e9, 99)], [bot], 'MintAuthorityActive');
 await send('11. serveur trompé (vert) mais le créateur peut geler', [attest(oracle, { mint: freezable, verdict: GREEN }), order('buy', mFreeze, freezable, 1e9, 99)], [bot], 'FreezeAuthorityActive');
+
+console.log('\n--- pièges Token-2022 : le serveur dit vert, le programme lit les extensions du mint et refuse');
+async function trapMint(label, ext, extIx, { freeze = false } = {}) {
+  const kp = Keypair.generate();
+  const space = getMintLen([ext]);
+  try {
+    await sendAndConfirmTransaction(conn, new Transaction().add(
+      SystemProgram.createAccount({ fromPubkey: owner.publicKey, newAccountPubkey: kp.publicKey, space, lamports: await conn.getMinimumBalanceForRentExemption(space), programId: TOKEN_2022_PROGRAM_ID }),
+      extIx(kp.publicKey),
+      createInitializeMint2Instruction(kp.publicKey, 6, owner.publicKey, freeze ? owner.publicKey : null, TOKEN_2022_PROGRAM_ID),
+    ), [owner, kp]);
+    await setAuthority(conn, owner, kp.publicKey, owner, AuthorityType.MintTokens, null, [], undefined, TOKEN_2022_PROGRAM_ID);
+    if (freeze) await setAuthority(conn, owner, kp.publicKey, owner, AuthorityType.FreezeAccount, null, [], undefined, TOKEN_2022_PROGRAM_ID);
+    return { mint: kp.publicKey, market: await newMarket(kp.publicKey) };
+  } catch (e) {
+    console.log(`   (mise en place impossible pour ${label} : ${String(e.message).slice(0, 100)})`);
+    return null;
+  }
+}
+const traps = [
+  ['délégué permanent', ExtensionType.PermanentDelegate, (m) => createInitializePermanentDelegateInstruction(m, owner.publicKey, TOKEN_2022_PROGRAM_ID), 'PermanentDelegate'],
+  ['transfer hook', ExtensionType.TransferHook, (m) => createInitializeTransferHookInstruction(m, owner.publicKey, GUARD, TOKEN_2022_PROGRAM_ID), 'TransferHook'],
+  ['non transférable', ExtensionType.NonTransferable, (m) => createInitializeNonTransferableMintInstruction(m, TOKEN_2022_PROGRAM_ID), 'NonTransferable'],
+  ['frais de transfert 10 %', ExtensionType.TransferFeeConfig, (m) => createInitializeTransferFeeConfigInstruction(m, owner.publicKey, owner.publicKey, 1000, 10n ** 12n, TOKEN_2022_PROGRAM_ID), 'HighTransferFee'],
+  ['frais de transfert 1 % (accepté)', ExtensionType.TransferFeeConfig, (m) => createInitializeTransferFeeConfigInstruction(m, owner.publicKey, owner.publicKey, 100, 10n ** 12n, TOKEN_2022_PROGRAM_ID), 'NOT_TRAP'],
+  ['comptes gelés par défaut', ExtensionType.DefaultAccountState, (m) => createInitializeDefaultAccountStateInstruction(m, AccountState.Frozen, TOKEN_2022_PROGRAM_ID), 'DefaultFrozen', { freeze: true }],
+];
+for (const [label, ext, extIx, expect, opts] of traps) {
+  const t = await trapMint(label, ext, extIx, opts);
+  if (!t) { check(`T. ${label} : mise en place`, false, 'non testé'); continue; }
+  // Mint acceptable (frais 1 %) : le refus vient d'ailleurs (pas de siège pour l'IOC ? non : on attend seulement l'absence de refus Token-2022)
+  if (expect === 'NOT_TRAP') {
+    let got = 'OK';
+    try { await sendAndConfirmTransaction(conn, new Transaction().add(attest(oracle, { mint: t.mint, verdict: GREEN }), order('buy', t.market, t.mint, 1e6, 99)), [bot]); }
+    catch (e) { const l = (e?.transactionLogs ?? []).find((x) => x.includes('Error Code:')); got = l ? l.match(/Error Code: (\w+)/)[1] : 'OK'; }
+    check(`T. ${label}`, !['PermanentDelegate', 'TransferHook', 'NonTransferable', 'DefaultFrozen', 'HighTransferFee'].includes(got), `→ ${got}`);
+    continue;
+  }
+  await send(`T. serveur trompé (vert) mais ${label}`, [attest(oracle, { mint: t.mint, verdict: GREEN }), order('buy', t.market, t.mint, 1e6, 99)], [bot], expect);
+}
+
 await send('12. mint qui n\'est pas celui du marché', [attest(oracle, { mint: printable, verdict: GREEN }), order('buy', mClean, printable, 1e9, 99)], [bot], 'MintMarketMismatch');
 await send('13. +20 % au-dessus du prix attesté', [attest(oracle, { mint: clean, verdict: GREEN, mantissa: 100 }), order('buy', mClean, clean, 1e9, 120)], [bot], 'OutsideCollar');
 await send('14. au-dessus du plafond par ordre (3 tokens)', [attest(oracle, { mint: clean, verdict: GREEN }), order('buy', mClean, clean, 3e9, 99)], [bot], 'TooBig');

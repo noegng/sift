@@ -34,6 +34,13 @@ const BATCH_UPDATE: u8 = 6;
 /// Discriminants Manifest autorisés par `fund` (vérifiés avec le SDK : ClaimSeat = 1, Deposit = 2).
 const MANIFEST_CLAIM_SEAT: u8 = 1;
 const MANIFEST_DEPOSIT: u8 = 2;
+/// Types d'ordre Manifest (SDK : Limit = 0, ImmediateOrCancel = 1).
+const MANIFEST_LIMIT: u8 = 0;
+const MANIFEST_IOC: u8 = 1;
+/// Le propriétaire a 10 minutes après la demande pour approuver un achat ambre.
+const APPROVAL_WINDOW_S: i64 = 600;
+/// Frais de transfert Token-2022 au-delà desquels on refuse (5 %).
+const MAX_TRANSFER_FEE_BPS: u16 = 500;
 /// Domaine de l'attestation v1.
 const DOMAIN: &[u8; 5] = b"SIFT1";
 
@@ -208,7 +215,7 @@ pub mod guard {
         let c = &ctx.accounts.config;
         require!(!c.killed, G::Killed);
         let r = &ctx.accounts.request;
-        require!(r.expires_at >= now, G::AttestationExpired);
+        require!(r.created_at + APPROVAL_WINDOW_S >= now, G::ApprovalWindowClosed);
         require!(r.verdict == VERDICT_AMBER, G::NotAmberVerdict);
         // L'état on-chain a pu changer entre la demande et le pouce : on revérifie.
         require!(ctx.accounts.mint.key() == r.mint, G::AttestationMintMismatch);
@@ -358,6 +365,41 @@ fn check_mint_authorities(mint: &UncheckedAccount) -> Result<()> {
     require!(d.len() >= 82 && d[45] == 1, G::NotATokenMint);
     require!(d[0..4] == [0, 0, 0, 0], G::MintAuthorityActive);
     require!(d[46..50] == [0, 0, 0, 0], G::FreezeAuthorityActive);
+    if *mint.owner == TOKEN_2022_PROGRAM && d.len() > 166 {
+        check_token2022_extensions(&d)?;
+    }
+    Ok(())
+}
+
+/// Extensions Token-2022 qui piègent l'acheteur, lues dans le TLV du compte de mint (après 165 octets + type de
+/// compte) : délégué permanent (le créateur reprend tes tokens), transfer hook (il peut bloquer la revente),
+/// non transférable, comptes gelés par défaut, frais de transfert au-delà de 5 %.
+fn check_token2022_extensions(d: &[u8]) -> Result<()> {
+    require!(d[165] == 1, G::NotATokenMint); // type de compte : Mint
+    let mut o = 166;
+    while o + 4 <= d.len() {
+        let ty = u16::from_le_bytes([d[o], d[o + 1]]);
+        let len = u16::from_le_bytes([d[o + 2], d[o + 3]]) as usize;
+        let v0 = o + 4;
+        require!(v0 + len <= d.len(), G::NotATokenMint);
+        let v = &d[v0..v0 + len];
+        let nonzero = |s: &[u8]| s.iter().any(|b| *b != 0);
+        match ty {
+            0 => break, // Uninitialized : fin des extensions
+            1 if len >= 108 => {
+                // TransferFeeConfig : autorités 32 + 32, retenu 8, ancien barème (époque 8, max 8, bps 2), nouveau barème
+                let older = u16::from_le_bytes([v[88], v[89]]);
+                let newer = u16::from_le_bytes([v[106], v[107]]);
+                require!(older <= MAX_TRANSFER_FEE_BPS && newer <= MAX_TRANSFER_FEE_BPS, G::HighTransferFee);
+            }
+            6 if len >= 1 => require!(v[0] != 2, G::DefaultFrozen), // DefaultAccountState : 2 = Frozen
+            9 => return err!(G::NonTransferable),
+            12 if len >= 32 => require!(!nonzero(&v[0..32]), G::PermanentDelegate),
+            14 if len >= 64 => require!(!nonzero(&v[32..64]), G::TransferHook), // autorité 32 | programme 32
+            _ => {}
+        }
+        o = v0 + len;
+    }
     Ok(())
 }
 
@@ -416,7 +458,9 @@ fn place_order<'info>(vault: &UncheckedAccount<'info>, market: &UncheckedAccount
     data.push(price_exponent as u8);
     data.push(is_bid as u8);
     data.extend_from_slice(&0u32.to_le_bytes());
-    data.push(0);
+    // Achat : ImmediateOrCancel (exécuté tout de suite ou annulé, jamais posé sur le carnet où il pourrait
+    // s'exécuter plus tard, après un changement de verdict). Vente : Limit (peut rester en attente).
+    data.push(if is_bid { MANIFEST_IOC } else { MANIFEST_LIMIT });
     cpi(vault, market, sys, manifest, c, data)
 }
 
@@ -736,4 +780,16 @@ pub enum G {
     NonceOverflow,
     #[msg("fund only accepts Manifest ClaimSeat and Deposit")]
     FundOpNotAllowed,
+    #[msg("the approval window (10 minutes after the request) is closed")]
+    ApprovalWindowClosed,
+    #[msg("Token-2022 permanent delegate: the creator can take tokens from your wallet")]
+    PermanentDelegate,
+    #[msg("Token-2022 transfer hook: the creator's program can block your sells")]
+    TransferHook,
+    #[msg("Token-2022 non-transferable token: you could never sell it")]
+    NonTransferable,
+    #[msg("Token-2022 accounts are frozen by default")]
+    DefaultFrozen,
+    #[msg("Token-2022 transfer fee above 5%")]
+    HighTransferFee,
 }

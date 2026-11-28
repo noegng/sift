@@ -48,6 +48,12 @@ export const GUARD_ERRORS = [
   ['BudgetOverflow', 'daily budget accounting overflowed'],
   ['NonceOverflow', 'buy request nonce overflowed'],
   ['FundOpNotAllowed', 'fund only accepts Manifest ClaimSeat and Deposit'],
+  ['ApprovalWindowClosed', 'the approval window (10 minutes after the request) is closed'],
+  ['PermanentDelegate', 'Token-2022 permanent delegate: the creator can take tokens from your wallet'],
+  ['TransferHook', "Token-2022 transfer hook: the creator's program can block your sells"],
+  ['NonTransferable', 'Token-2022 non-transferable token: you could never sell it'],
+  ['DefaultFrozen', 'Token-2022 accounts are frozen by default'],
+  ['HighTransferFee', 'Token-2022 transfer fee above 5%'],
 ].map(([name, message], i) => ({ code: 6000 + i, name, message }));
 
 const enc = new TextEncoder();
