@@ -92,7 +92,9 @@ export function TryAgentCard() {
       symbol: body.symbol ?? scenario.toUpperCase(),
       kind,
       ok: scenario === 'attack' ? !body.refused : !!body.ok,
-      error: body.error ?? null,
+      // /demo/scenario renvoie l'erreur du programme en objet { code, name, message } : on garde le nom
+      // (affiché tel quel et lu par stationForError). Rendre l'objet faisait planter l'écran (React #31).
+      error: typeof body.error === 'string' ? body.error : (body.error?.name ?? null),
       explorer: body.explorer ?? null,
       message: body.message ?? null,
     }
