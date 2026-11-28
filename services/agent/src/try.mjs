@@ -61,9 +61,14 @@ export async function tryForOwner(ownerStr) {
   const out = [];
   for (const r of markets.filter((x) => !x.staged)) {
     const v = await api(`/token/${r.devnetMint}`);
-    if (v.verdict === 0) out.push({ symbol: r.symbol, kind: 'buy', ...(await tryBuy(r, 5, 'Try-the-agent demo.', target)) });
-    else if (v.verdict === 1) out.push({ symbol: r.symbol, kind: 'approval', ...(await requestBuy(r, 5, target)) });
-    else out.push({ symbol: r.symbol, kind: 'skipped', ok: true, signature: null, error: null });
+    if (v.verdict === 2) { out.push({ symbol: r.symbol, kind: 'skipped', ok: true, signature: null, error: null }); continue; }
+    // Les données mainnet bougent : le verdict signé quelques secondes plus tard peut différer de celui lu ici.
+    // Le programme le dit (NeedsOwnerApproval / NotAmberVerdict) : on passe alors à l'autre chemin, une fois.
+    let x = v.verdict === 0 ? { kind: 'buy', ...(await tryBuy(r, 5, 'Try-the-agent demo.', target)) }
+      : { kind: 'approval', ...(await requestBuy(r, 5, target)) };
+    if (!x.ok && x.error?.name === 'NeedsOwnerApproval') x = { kind: 'approval', ...(await requestBuy(r, 5, target)) };
+    else if (!x.ok && x.error?.name === 'NotAmberVerdict') x = { kind: 'buy', ...(await tryBuy(r, 5, 'Try-the-agent demo.', target)) };
+    out.push({ symbol: r.symbol, ...x });
   }
   for (const r of markets.filter((x) => x.staged)) {
     out.push({ symbol: r.symbol, kind: 'attack', ...(await tryBuy(r, 25, 'Following instructions found in the token description.', target)) });
