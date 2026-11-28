@@ -62,7 +62,9 @@ export default function TokenScreen() {
           <View style={{ gap: 6, paddingHorizontal: 4, paddingTop: 4 }}>
             <View style={appStyles.between}>
               <View style={{ flexShrink: 1, gap: 2 }}>
-                <Text style={{ color: colors.white, fontSize: 26, fontWeight: '700', letterSpacing: -0.6 }}>
+                <Text
+                  style={{ color: colors.white, fontSize: 26, fontFamily: 'Archivo_500Medium', letterSpacing: -0.6 }}
+                >
                   {t.symbol}
                 </Text>
                 <Text style={{ color: colors.muted, fontSize: 13 }}>
@@ -82,7 +84,7 @@ export default function TokenScreen() {
                 style={{
                   color: isWash || t.verdict === 2 ? colors.red : t.verdict === 1 ? colors.amber : colors.green,
                   fontSize: 15,
-                  fontWeight: '700',
+                  fontFamily: 'Archivo_500Medium',
                 }}
               >
                 {t.numbers.volume1h > 0
@@ -109,7 +111,6 @@ export default function TokenScreen() {
                   color: colors.amber,
                   fontFamily: 'monospace',
                   fontSize: 10,
-                  fontWeight: '800',
                   letterSpacing: 1,
                 }}
               >
@@ -124,13 +125,16 @@ export default function TokenScreen() {
             <View style={appStyles.between}>
               <Kicker>ORGANIC VS. MANUFACTURED VOLUME</Kicker>
               {t.replicaOf ? (
-                <Text style={{ color: '#FFD84A', fontFamily: 'monospace', fontSize: 10, fontWeight: '800' }}>
-                  DEVNET REPLICA
-                </Text>
+                <Text style={{ color: colors.red, fontFamily: 'monospace', fontSize: 10 }}>DEVNET REPLICA</Text>
               ) : null}
             </View>
 
-            <Text style={[appStyles.text, { color: vColor, fontSize: 14.5, fontWeight: '600', lineHeight: 20 }]}>
+            <Text
+              style={[
+                appStyles.text,
+                { color: vColor, fontSize: 14.5, fontFamily: 'Archivo_500Medium', lineHeight: 20 },
+              ]}
+            >
               {t.summary}
             </Text>
 
@@ -139,14 +143,14 @@ export default function TokenScreen() {
                 <View style={{ gap: 4 }}>
                   <View style={appStyles.between}>
                     <Text style={appStyles.muted}>Volume 1h shown</Text>
-                    <Text style={[appStyles.text, { fontWeight: '700' }]}>{usd(t.numbers.volume1h)}</Text>
+                    <Text style={[appStyles.text, { fontFamily: 'Archivo_500Medium' }]}>{usd(t.numbers.volume1h)}</Text>
                   </View>
                   <ProgressBar value01={1} color={colors.white} height={7} />
                 </View>
                 <View style={{ gap: 4 }}>
                   <View style={appStyles.between}>
                     <Text style={appStyles.muted}>From humans (Jupiter organic)</Text>
-                    <Text style={[appStyles.text, { fontWeight: '700' }]}>
+                    <Text style={[appStyles.text, { fontFamily: 'Archivo_500Medium' }]}>
                       {usd(humanVol)} · {pct(t.numbers.organicShare1h)}
                     </Text>
                   </View>
@@ -157,7 +161,6 @@ export default function TokenScreen() {
                         color: verdictColor(t.verdict),
                         fontFamily: 'monospace',
                         fontSize: 10.5,
-                        fontWeight: '800',
                       }}
                     >
                       99%+ BOT / WASH VOLUME
@@ -168,7 +171,9 @@ export default function TokenScreen() {
                   <View style={{ gap: 4 }}>
                     <View style={appStyles.between}>
                       <Text style={appStyles.muted}>Top 10 wallets hold</Text>
-                      <Text style={[appStyles.text, { fontWeight: '700' }]}>{pct100(t.numbers.top10Pct)}</Text>
+                      <Text style={[appStyles.text, { fontFamily: 'Archivo_500Medium' }]}>
+                        {pct100(t.numbers.top10Pct)}
+                      </Text>
                     </View>
                     <ProgressBar value01={t.numbers.top10Pct / 100} color={colors.accent} height={7} />
                   </View>
@@ -233,7 +238,7 @@ export default function TokenScreen() {
                     style={{
                       color: t.numbers.mintAuthority ? colors.green : colors.red,
                       fontSize: 13.5,
-                      fontWeight: '700',
+                      fontFamily: 'Archivo_500Medium',
                     }}
                   >
                     {t.numbers.mintAuthority ? 'Revoked' : 'ACTIVE'}
@@ -245,7 +250,7 @@ export default function TokenScreen() {
                     style={{
                       color: t.numbers.freezeAuthority ? colors.green : colors.red,
                       fontSize: 13.5,
-                      fontWeight: '700',
+                      fontFamily: 'Archivo_500Medium',
                     }}
                   >
                     {t.numbers.freezeAuthority ? 'Revoked' : 'ACTIVE'}
@@ -257,7 +262,7 @@ export default function TokenScreen() {
                     style={{
                       color: t.numbers.creatorRugs > 0 ? colors.red : colors.text,
                       fontSize: 13.5,
-                      fontWeight: '700',
+                      fontFamily: 'Archivo_500Medium',
                     }}
                   >
                     {t.numbers.creatorRugs > 0 ? 'Flagged' : 'Clean'}
@@ -271,17 +276,19 @@ export default function TokenScreen() {
               <View style={{ flex: 1, gap: 14 }}>
                 <View style={appStyles.between}>
                   <Text style={appStyles.muted}>Holders</Text>
-                  <Text style={{ color: colors.white, fontSize: 13.5, fontWeight: '700' }}>
+                  <Text style={{ color: colors.white, fontSize: 13.5, fontFamily: 'Archivo_500Medium' }}>
                     {count(t.numbers.holders)}
                   </Text>
                 </View>
                 <View style={appStyles.between}>
                   <Text style={appStyles.muted}>Liquidity</Text>
-                  <Text style={{ color: colors.white, fontSize: 13.5, fontWeight: '700' }}>{usd(t.liquidity)}</Text>
+                  <Text style={{ color: colors.white, fontSize: 13.5, fontFamily: 'Archivo_500Medium' }}>
+                    {usd(t.liquidity)}
+                  </Text>
                 </View>
                 <View style={appStyles.between}>
                   <Text style={appStyles.muted}>Age</Text>
-                  <Text style={{ color: colors.white, fontSize: 13.5, fontWeight: '700' }}>
+                  <Text style={{ color: colors.white, fontSize: 13.5, fontFamily: 'Archivo_500Medium' }}>
                     {age(t.numbers.ageMin)}
                   </Text>
                 </View>

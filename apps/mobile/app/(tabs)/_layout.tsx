@@ -38,7 +38,7 @@ function HeaderRight() {
           style={{
             alignItems: 'center',
             backgroundColor: colors.card,
-            borderColor: isDemo ? '#FFD84A88' : colors.border,
+            borderColor: isDemo ? colors.text : colors.border,
             borderRadius: 999,
             borderWidth: 1,
             flexDirection: 'row',
@@ -47,9 +47,7 @@ function HeaderRight() {
             paddingVertical: 6,
           }}
         >
-          {isDemo ? (
-            <Text style={{ color: '#FFD84A', fontFamily: 'monospace', fontSize: 10, fontWeight: '800' }}>DEMO</Text>
-          ) : null}
+          {isDemo ? <Text style={{ color: colors.text, fontFamily: 'monospace', fontSize: 10 }}>DEMO</Text> : null}
           <Text style={{ color: colors.muted, fontFamily: 'monospace', fontSize: 11 }}>
             {short(owner.toBase58(), 4)}
           </Text>
@@ -75,7 +73,7 @@ function HeaderRight() {
             width: 6,
           }}
         />
-        <Text style={{ color: '#fff', fontSize: 11.5, fontWeight: '800', letterSpacing: 1 }}>
+        <Text style={{ color: '#fff', fontSize: 11.5, fontFamily: 'Archivo_500Medium', letterSpacing: 1 }}>
           {killed ? 'KILLED' : 'KILL'}
         </Text>
       </Pressable>
@@ -92,14 +90,14 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: colors.bg },
         headerShadowVisible: false,
         headerTintColor: colors.text,
-        headerTitleStyle: { fontSize: 18, fontWeight: '700' },
+        headerTitleStyle: { fontSize: 18, fontFamily: 'Archivo_500Medium' },
         headerRight: () => <HeaderRight />,
-        sceneStyle: { backgroundColor: colors.bg },
+        sceneStyle: { backgroundColor: 'transparent' },
         tabBarActiveTintColor: colors.white,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginTop: 2 },
+        tabBarLabelStyle: { fontSize: 11, fontFamily: 'Archivo_500Medium', marginTop: 2 },
         tabBarStyle: {
-          backgroundColor: '#121316',
+          backgroundColor: 'rgba(12,12,11,0.94)',
           borderTopColor: colors.border,
           borderTopWidth: 1,
           height: 68,
@@ -119,7 +117,12 @@ export default function TabsLayout() {
           title: 'Approvals',
           tabBarIcon: icon('finger-print-outline'),
           tabBarBadge: pending > 0 ? pending : undefined,
-          tabBarBadgeStyle: { backgroundColor: colors.amber, color: colors.darkInk, fontSize: 11, fontWeight: '800' },
+          tabBarBadgeStyle: {
+            backgroundColor: colors.amber,
+            color: colors.darkInk,
+            fontSize: 11,
+            fontFamily: 'Archivo_500Medium',
+          },
         }}
       />
       <Tabs.Screen name="journal" options={{ title: 'Journal', tabBarIcon: icon('terminal-outline') }} />

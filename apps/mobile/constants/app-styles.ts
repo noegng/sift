@@ -3,20 +3,28 @@ import { StyleSheet } from 'react-native'
 // Palette "Stocks.ai × Sooth Blueprint" : noir profond #0D0D0D, surfaces #18191C / #28292B,
 // encre chaude #ECEAE4, gris secondaire #929292, vert #05C702, ambre #F59E0B, rouge #FF4F2B.
 export const colors = {
-  bg: '#0D0D0D',
-  card: '#18191C',
-  cardAlt: '#242529',
-  pillDark: '#313234',
-  border: '#26272B',
+  bg: '#0C0C0B',
+  card: 'rgba(17,17,16,0.88)',
+  cardAlt: 'rgba(236,234,228,0.06)',
+  pillDark: 'rgba(236,234,228,0.10)',
+  border: 'rgba(236,234,228,0.13)',
   text: '#ECEAE4',
-  muted: '#929292',
-  green: '#05C702',
-  amber: '#F59E0B',
+  muted: '#9A988F',
+  green: '#3DDC84',
+  amber: '#F0A93B',
   red: '#FF4F2B',
-  accent: '#D4D2C8',
+  accent: '#ECEAE4',
   killBg: '#FF4F2B',
-  white: '#FFFFFF',
-  darkInk: '#17191C',
+  white: '#ECEAE4',
+  darkInk: '#0C0C0B',
+}
+
+// Polices (chargées dans app/_layout.tsx) : grotesque fine pour le texte, serif pour les chiffres clés.
+export const fonts = {
+  light: 'Archivo_300Light',
+  regular: 'Archivo_400Regular',
+  medium: 'Archivo_500Medium',
+  serif: 'InstrumentSerif_400Regular',
 }
 
 export const verdictColor = (v: number | null | undefined) =>
@@ -29,13 +37,13 @@ export const appStyles = StyleSheet.create({
   card: {
     backgroundColor: colors.card,
     borderColor: colors.border,
-    borderRadius: 16,
+    borderRadius: 6,
     borderWidth: 1,
     gap: 8,
     padding: 16,
   },
   screen: {
-    backgroundColor: colors.bg,
+    backgroundColor: 'transparent',
     flex: 1,
   },
   scroll: {
@@ -59,11 +67,17 @@ export const appStyles = StyleSheet.create({
   },
   text: {
     color: colors.text,
+    fontFamily: 'Archivo_400Regular',
     fontSize: 14,
   },
   muted: {
     color: colors.muted,
+    fontFamily: 'Archivo_400Regular',
     fontSize: 12,
+  },
+  serif: {
+    color: colors.text,
+    fontFamily: 'InstrumentSerif_400Regular',
   },
   mono: {
     color: colors.text,
@@ -78,28 +92,27 @@ export const appStyles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 22,
-    fontWeight: '700',
-    letterSpacing: -0.5,
+    fontFamily: 'Archivo_300Light',
+    fontSize: 26,
+    letterSpacing: -1.1,
   },
   subtitle: {
     color: colors.text,
+    fontFamily: 'Archivo_500Medium',
     fontSize: 17,
-    fontWeight: '600',
-    letterSpacing: -0.3,
+    letterSpacing: -0.4,
   },
   kicker: {
     color: colors.muted,
     fontFamily: 'monospace',
     fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 1.4,
+    letterSpacing: 1.6,
     textTransform: 'uppercase',
   },
   input: {
     backgroundColor: colors.cardAlt,
     borderColor: colors.border,
-    borderRadius: 12,
+    borderRadius: 4,
     borderWidth: 1,
     color: colors.text,
     fontFamily: 'monospace',

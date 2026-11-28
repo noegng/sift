@@ -102,13 +102,15 @@ export default function JournalScreen() {
                 <Text style={{ color: colors.muted, fontFamily: 'monospace', fontSize: 11 }}>
                   {String(idx + 1).padStart(4, '0')}
                 </Text>
-                <Text style={{ color: k.color, fontSize: 12, fontWeight: '800', letterSpacing: 1 }}>{k.label}</Text>
+                <Text style={{ color: k.color, fontSize: 12, fontFamily: 'Archivo_500Medium', letterSpacing: 1 }}>
+                  {k.label}
+                </Text>
               </View>
               <View style={appStyles.row}>
                 {e.verdict !== null && e.kind !== 'sell' ? (
                   <VerdictBadge verdict={e.verdict} compact />
                 ) : e.verdict !== null ? (
-                  <Text style={{ color: verdictColor(e.verdict), fontSize: 11.5, fontWeight: '700' }}>
+                  <Text style={{ color: verdictColor(e.verdict), fontSize: 11.5, fontFamily: 'Archivo_500Medium' }}>
                     {verdictLabel(e.verdict)} coin
                   </Text>
                 ) : null}

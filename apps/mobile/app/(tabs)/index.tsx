@@ -7,7 +7,7 @@ import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { Banner, Card, Kicker, Loading, ProgressBar, SectionTitle, Segmented, VerdictBadge } from '@/components/sift-ui'
-import { appStyles, colors, verdictColor } from '@/constants/app-styles'
+import { appStyles, colors, fonts, verdictColor } from '@/constants/app-styles'
 import { api, type FeedItem, type FeedList, type Replica } from '@/lib/api'
 import { clock, pct, pct100, short, usd } from '@/lib/format'
 import { useSettings } from '@/providers/settings-provider'
@@ -26,6 +26,14 @@ export default function TrendingScreen() {
     enabled: loaded,
     refetchInterval: 60_000,
   })
+
+  const recent = useQuery({
+    queryKey: ['feed', apiUrl, 'recent'],
+    queryFn: () => api.feed(apiUrl, 'recent'),
+    enabled: loaded,
+    refetchInterval: 60_000,
+  })
+  const recentCounts = recent.data?.counts
 
   const replicas = useQuery({
     queryKey: ['replicas', apiUrl],
@@ -62,31 +70,18 @@ export default function TrendingScreen() {
         <RefreshControl refreshing={feed.isFetching} onRefresh={() => void feed.refetch()} tintColor={colors.muted} />
       }
     >
-      {/* Yellow Slab / Hero Summary (Deck Brief signature + Sooth typography) */}
-      <View
-        style={{
-          backgroundColor: '#FFD84A',
-          borderRadius: 16,
-          gap: 4,
-          padding: 16,
-        }}
-      >
-        <Text
-          style={{ color: '#0D0D0D', fontFamily: 'monospace', fontSize: 10, fontWeight: '700', letterSpacing: 1.2 }}
-        >
-          00 · LIVE MAINNET RISK RATIO
+      {/* Chiffre clé : nouveaux lancements notés rouges en ce moment (serif, accent rouge), pas de bloc coloré */}
+      <View style={{ gap: 6, paddingTop: 6, paddingBottom: 10, borderBottomWidth: 1, borderColor: colors.border }}>
+        <Text style={[appStyles.kicker, { letterSpacing: 1.8 }]}>Newest Solana coins · rated red, live</Text>
+        <Text style={{ color: colors.red, fontFamily: fonts.serif, fontSize: 76, lineHeight: 80, letterSpacing: -1 }}>
+          {recentCounts ? `${recentCounts.red} / ${recentCounts.red + recentCounts.amber + recentCounts.green}` : '…'}
         </Text>
-        <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: 10 }}>
-          <Text style={{ color: '#0D0D0D', fontSize: 38, fontWeight: '800', letterSpacing: -1.5 }}>
-            {counts ? `${counts.red} / ${totalMemes}` : '…'}
-          </Text>
-          <Text style={{ color: '#0D0D0D', flexShrink: 1, fontSize: 13, fontWeight: '700' }}>
-            coins rated RED right now — refused on-chain.
-          </Text>
-        </View>
-        {counts ? (
-          <Text style={{ color: '#0D0D0D', fontFamily: 'monospace', fontSize: 11, opacity: 0.8 }}>
-            {counts.green} green (can buy) · {counts.amber} amber (your thumb) · {counts.red} red (blocked)
+        <Text style={{ color: colors.text, fontFamily: fonts.light, fontSize: 17, lineHeight: 23 }}>
+          of the newest coins are rated red right now. Your agent cannot buy them.
+        </Text>
+        {recentCounts ? (
+          <Text style={{ color: colors.muted, fontFamily: 'monospace', fontSize: 11 }}>
+            {recentCounts.green} green · {recentCounts.amber} amber (your thumb) · {recentCounts.red} red (refused)
           </Text>
         ) : null}
       </View>
@@ -162,11 +157,15 @@ export default function TrendingScreen() {
                         paddingHorizontal: 8,
                       }}
                     >
-                      <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{hiddenCount} HIDDEN</Text>
+                      <Text style={{ color: '#fff', fontSize: 11, fontFamily: 'Archivo_500Medium' }}>
+                        {hiddenCount} HIDDEN
+                      </Text>
                     </View>
-                    <Text style={{ color: colors.red, fontSize: 14, fontWeight: '700' }}>Refused by the guard</Text>
+                    <Text style={{ color: colors.red, fontSize: 14, fontFamily: 'Archivo_500Medium' }}>
+                      Refused by the guard
+                    </Text>
                   </View>
-                  <Text style={{ color: colors.text, fontSize: 12, fontWeight: '700' }}>
+                  <Text style={{ color: colors.text, fontSize: 12, fontFamily: 'Archivo_500Medium' }}>
                     {showHidden ? 'Hide ↑' : 'Inspect →'}
                   </Text>
                 </View>
@@ -248,13 +247,13 @@ function ReplicaSquareCard({ replica }: { replica: Replica }) {
               width: 38,
             }}
           >
-            <Text style={{ color: c, fontSize: 13, fontWeight: '800' }}>
+            <Text style={{ color: c, fontSize: 13, fontFamily: 'Archivo_500Medium' }}>
               {(replica.symbol || 'M').slice(0, 2).toUpperCase()}
             </Text>
           </View>
         )}
         <View style={{ flexShrink: 1 }}>
-          <Text style={{ color: colors.white, fontSize: 15, fontWeight: '700' }} numberOfLines={1}>
+          <Text style={{ color: colors.white, fontSize: 15, fontFamily: 'Archivo_500Medium' }} numberOfLines={1}>
             {replica.symbol || short(replica.devnetMint, 4)}
           </Text>
           <Text style={{ color: replica.staged ? c : colors.muted, fontSize: 10.5 }} numberOfLines={1}>
@@ -288,7 +287,7 @@ function ReplicaSquareCard({ replica }: { replica: Replica }) {
 
       {/* Bottom: Price left + Verdict pill right */}
       <View style={appStyles.between}>
-        <Text style={{ color: colors.white, fontFamily: 'monospace', fontSize: 13.5, fontWeight: '700' }}>
+        <Text style={{ color: colors.white, fontFamily: 'monospace', fontSize: 13.5 }}>
           {t ? usd(t.numbers.volume1h) : 'devnet'}
         </Text>
         <VerdictBadge verdict={v} compact />
@@ -333,7 +332,7 @@ function WatchlistRow({ item, index, readOnly }: { item: FeedItem; index: number
                 width: 40,
               }}
             >
-              <Text style={{ color: colors.muted, fontFamily: 'monospace', fontSize: 11, fontWeight: '700' }}>
+              <Text style={{ color: colors.muted, fontFamily: 'monospace', fontSize: 11 }}>
                 {String(index).padStart(2, '0')}
               </Text>
             </View>
@@ -342,14 +341,20 @@ function WatchlistRow({ item, index, readOnly }: { item: FeedItem; index: number
           {/* Symbol & Name */}
           <View style={{ flex: 1 }}>
             <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
-              <Text style={{ color: colors.white, fontSize: 15.5, fontWeight: '700' }} numberOfLines={1}>
+              <Text style={{ color: colors.white, fontSize: 15.5, fontFamily: 'Archivo_500Medium' }} numberOfLines={1}>
                 {item.symbol}
               </Text>
               {item.hasReplica || item.replicaOf ? (
-                <View style={{ backgroundColor: '#FFD84A', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 }}>
-                  <Text style={{ color: '#0D0D0D', fontFamily: 'monospace', fontSize: 9, fontWeight: '800' }}>
-                    REPLICA
-                  </Text>
+                <View
+                  style={{
+                    borderColor: colors.text,
+                    borderWidth: 1,
+                    borderRadius: 2,
+                    paddingHorizontal: 5,
+                    paddingVertical: 1,
+                  }}
+                >
+                  <Text style={{ color: colors.text, fontFamily: 'monospace', fontSize: 9 }}>REPLICA</Text>
                 </View>
               ) : null}
             </View>
@@ -368,7 +373,9 @@ function WatchlistRow({ item, index, readOnly }: { item: FeedItem; index: number
 
           {/* Right Volume & Verdict */}
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
-            <Text style={{ color: colors.white, fontSize: 15, fontWeight: '700' }}>{usd(n.volume1h)}</Text>
+            <Text style={{ color: colors.white, fontSize: 15, fontFamily: 'Archivo_500Medium' }}>
+              {usd(n.volume1h)}
+            </Text>
             {readOnly ? <Kicker>VERIFIED</Kicker> : <VerdictBadge verdict={item.verdict} compact />}
           </View>
         </View>

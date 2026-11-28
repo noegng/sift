@@ -60,13 +60,7 @@ export function WalletCard() {
           No wallet or devnet SOL on hand? Load the live devnet demo vault in one tap to inspect the on-chain mandate,
           pending amber approvals, and run live agent scenarios.
         </Text>
-        <ActionButton
-          title="Inspect Live Demo Vault (1-tap)"
-          tone="accent"
-          iconGlyph="⚡"
-          big
-          onPress={loadDemoVault}
-        />
+        <ActionButton title="Inspect the live demo vault" tone="accent" big onPress={loadDemoVault} />
         {Platform.OS !== 'web' ? (
           <>
             <Text style={appStyles.muted}>
@@ -116,10 +110,16 @@ function ConnectedWallet({
         <View style={appStyles.row}>
           <Text style={appStyles.subtitle}>{isDemo ? 'Demo owner (read-only key)' : 'Owner wallet (MWA)'}</Text>
           {isDemo ? (
-            <View style={{ backgroundColor: '#FFD84A', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }}>
-              <Text style={{ color: '#0D0D0D', fontFamily: 'monospace', fontSize: 9.5, fontWeight: '800' }}>
-                JURY DEMO
-              </Text>
+            <View
+              style={{
+                borderColor: colors.text,
+                borderWidth: 1,
+                borderRadius: 2,
+                paddingHorizontal: 6,
+                paddingVertical: 2,
+              }}
+            >
+              <Text style={{ color: colors.text, fontFamily: 'monospace', fontSize: 9.5 }}>JURY DEMO</Text>
             </View>
           ) : null}
         </View>

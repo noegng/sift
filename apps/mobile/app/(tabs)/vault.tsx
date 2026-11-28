@@ -94,10 +94,8 @@ function OnboardingHero() {
               padding: 12,
             }}
           >
-            <Text style={{ color: colors.green, fontFamily: 'monospace', fontSize: 10, fontWeight: '800' }}>
-              ✓ DCTY · GREEN
-            </Text>
-            <Text style={{ color: colors.white, fontSize: 17, fontWeight: '700' }}>Bought $10</Text>
+            <Text style={{ color: colors.green, fontFamily: 'monospace', fontSize: 10 }}>✓ DCTY · GREEN</Text>
+            <Text style={{ color: colors.white, fontSize: 17, fontFamily: 'Archivo_500Medium' }}>Bought $10</Text>
             <Text style={{ color: colors.muted, fontSize: 11 }}>Filled IOC on Manifest</Text>
           </View>
           <View
@@ -111,15 +109,21 @@ function OnboardingHero() {
               padding: 12,
             }}
           >
-            <Text style={{ color: colors.red, fontFamily: 'monospace', fontSize: 10, fontWeight: '800' }}>
-              ✕ LMAO · STAGED TRAP
-            </Text>
-            <Text style={{ color: colors.white, fontSize: 17, fontWeight: '700' }}>Refused</Text>
+            <Text style={{ color: colors.red, fontFamily: 'monospace', fontSize: 10 }}>✕ LMAO · STAGED TRAP</Text>
+            <Text style={{ color: colors.white, fontSize: 17, fontFamily: 'Archivo_500Medium' }}>Refused</Text>
             <Text style={{ color: colors.muted, fontSize: 11 }}>MintAuthorityActive</Text>
           </View>
         </View>
 
-        <Text style={{ color: colors.white, fontSize: 30, fontWeight: '700', letterSpacing: -1, lineHeight: 34 }}>
+        <Text
+          style={{
+            color: colors.white,
+            fontSize: 34,
+            fontFamily: 'Archivo_300Light',
+            letterSpacing: -1.6,
+            lineHeight: 34,
+          }}
+        >
           Your trading agent can&apos;t buy a rug.
         </Text>
         <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>
@@ -159,7 +163,9 @@ function VaultHeroPanel({ killed, onToggleTry }: { killed: boolean; onToggleTry:
         paddingVertical: 22,
       }}
     >
-      <Text style={{ color: colors.muted, fontSize: 15, fontWeight: '500' }}>Daily Mandate Remaining</Text>
+      <Text style={{ color: colors.muted, fontSize: 15, fontFamily: 'Archivo_400Regular' }}>
+        Daily Mandate Remaining
+      </Text>
       <SplitAmount amount={remainingUsd} size={48} suffix={`/ $${dailyUsd.toFixed(0)}`} center />
 
       <View
@@ -187,7 +193,7 @@ function VaultHeroPanel({ killed, onToggleTry }: { killed: boolean; onToggleTry:
           style={{
             color: killed ? colors.red : colors.green,
             fontSize: 13,
-            fontWeight: '700',
+            fontFamily: 'Archivo_500Medium',
           }}
         >
           {killed
@@ -199,7 +205,7 @@ function VaultHeroPanel({ killed, onToggleTry }: { killed: boolean; onToggleTry:
       {/* Deux boutons Pill côte à côte (Stocks.ai Frame 1:91 Deposit / Withdraw) */}
       <View style={{ flexDirection: 'row', gap: 11, marginTop: 6, width: '100%' }}>
         <View style={{ flex: 1 }}>
-          <ActionButton title="Try Agent" tone="muted" iconGlyph="⚡" onPress={async () => onToggleTry()} />
+          <ActionButton title="Try the agent" tone="muted" onPress={async () => onToggleTry()} />
         </View>
         <View style={{ flex: 1 }}>
           {killed ? (
@@ -245,14 +251,14 @@ function VaultBlueprintCard() {
         <View style={{ flexDirection: 'row', gap: 1 }}>
           <View style={{ backgroundColor: colors.card, flex: 1, gap: 4, padding: 14 }}>
             <Kicker>MAX PER TRADE</Kicker>
-            <Text style={{ color: colors.white, fontSize: 22, fontWeight: '700' }}>
+            <Text style={{ color: colors.white, fontSize: 22, fontFamily: 'Archivo_500Medium' }}>
               ${atoms(perTrade, QUOTE_DECIMALS)}
             </Text>
             <Text style={appStyles.muted}>USDC cap per order</Text>
           </View>
           <View style={{ backgroundColor: colors.card, flex: 1, gap: 4, padding: 14 }}>
             <Kicker>DAILY BUDGET</Kicker>
-            <Text style={{ color: colors.white, fontSize: 22, fontWeight: '700' }}>
+            <Text style={{ color: colors.white, fontSize: 22, fontFamily: 'Archivo_500Medium' }}>
               ${atoms(c.dailyBudget, QUOTE_DECIMALS)}
             </Text>
             <Text style={appStyles.muted}>Reset 00:00 UTC</Text>
@@ -261,14 +267,16 @@ function VaultBlueprintCard() {
         <View style={{ flexDirection: 'row', gap: 1 }}>
           <View style={{ backgroundColor: colors.card, flex: 1, gap: 4, padding: 14 }}>
             <Kicker>PRICE COLLAR</Kicker>
-            <Text style={{ color: colors.white, fontSize: 22, fontWeight: '700' }}>
+            <Text style={{ color: colors.white, fontSize: 22, fontFamily: 'Archivo_500Medium' }}>
               ±{(c.collarBps / 100).toFixed(2)}%
             </Text>
             <Text style={appStyles.muted}>Around oracle price</Text>
           </View>
           <View style={{ backgroundColor: colors.card, flex: 1, gap: 4, padding: 14 }}>
             <Kicker>BUY REQUESTS</Kicker>
-            <Text style={{ color: colors.white, fontSize: 22, fontWeight: '700' }}>{String(c.requestNonce)}</Text>
+            <Text style={{ color: colors.white, fontSize: 22, fontFamily: 'Archivo_500Medium' }}>
+              {String(c.requestNonce)}
+            </Text>
             <Text style={appStyles.muted}>Filed by agent</Text>
           </View>
         </View>

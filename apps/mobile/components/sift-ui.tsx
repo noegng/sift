@@ -34,16 +34,19 @@ export function SplitAmount({
       style={{
         color: colors.white,
         fontSize: size,
-        fontWeight: '600',
+        fontFamily: 'Archivo_500Medium',
         letterSpacing: -1.2,
         textAlign: center ? 'center' : 'left',
       }}
     >
       {prefix}
       {wholeFmt}
-      <Text style={{ color: colors.muted, fontWeight: '500' }}>.{dec}</Text>
+      <Text style={{ color: colors.muted, fontFamily: 'Archivo_400Regular' }}>.{dec}</Text>
       {suffix ? (
-        <Text style={{ color: colors.muted, fontSize: Math.round(size * 0.36), fontWeight: '500' }}> {suffix}</Text>
+        <Text style={{ color: colors.muted, fontSize: Math.round(size * 0.36), fontFamily: 'Archivo_400Regular' }}>
+          {' '}
+          {suffix}
+        </Text>
       ) : null}
     </Text>
   )
@@ -62,7 +65,9 @@ export function VerdictBadge({ verdict, compact }: { verdict: number | null | un
         paddingVertical: compact ? 2 : 4,
       }}
     >
-      <Text style={{ color: c, fontSize: compact ? 10 : 11.5, fontWeight: '700' }}>{verdictLabel(verdict)}</Text>
+      <Text style={{ color: c, fontSize: compact ? 10 : 11.5, fontFamily: 'Archivo_500Medium' }}>
+        {verdictLabel(verdict)}
+      </Text>
     </View>
   )
 }
@@ -131,7 +136,9 @@ export function CheckpointMini({
             justifyContent: 'center',
           }}
         >
-          <Text style={{ color: s === 'skip' ? colors.muted : color(s), fontSize: 9.5, fontWeight: '800' }}>
+          <Text
+            style={{ color: s === 'skip' ? colors.muted : color(s), fontSize: 9.5, fontFamily: 'Archivo_500Medium' }}
+          >
             {s === 'pass' ? '✓' : s === 'stop' ? '✕' : s === 'wait' ? '…' : `0${i + 1}`}
           </Text>
         </View>
@@ -160,7 +167,7 @@ export function KV({ k, v, color }: { k: string; v: ReactNode; color?: string })
         <Text
           style={[
             appStyles.text,
-            { color: color ?? colors.text, flexShrink: 1, fontWeight: '600', textAlign: 'right' },
+            { color: color ?? colors.text, flexShrink: 1, fontFamily: 'Archivo_500Medium', textAlign: 'right' },
           ]}
         >
           {v}
@@ -339,7 +346,7 @@ export function ActionButton({
                   style={{
                     color: tone === 'muted' ? colors.darkInk : fg,
                     fontSize: 13,
-                    fontWeight: '800',
+                    fontFamily: 'Archivo_500Medium',
                   }}
                 >
                   {iconGlyph}
@@ -350,7 +357,7 @@ export function ActionButton({
               style={{
                 color: fg,
                 fontSize: big ? 18 : 15,
-                fontWeight: '700',
+                fontFamily: 'Archivo_500Medium',
                 letterSpacing: big ? 0.5 : -0.2,
               }}
             >

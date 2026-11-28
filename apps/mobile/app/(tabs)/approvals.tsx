@@ -104,7 +104,6 @@ function RequestCard({ r }: { r: BuyRequest }) {
             color: expired ? colors.red : colors.amber,
             fontFamily: 'monospace',
             fontSize: 11,
-            fontWeight: '700',
           }}
         >
           {expired ? 'EXPIRED' : left >= 60 ? `${Math.floor(left / 60)}m ${left % 60}s` : `${left}s`}
@@ -115,7 +114,7 @@ function RequestCard({ r }: { r: BuyRequest }) {
           onPress={() => router.push({ pathname: '/token/[mint]', params: { mint } })}
           style={{ flexShrink: 1 }}
         >
-          <Text style={{ color: colors.white, fontSize: 22, fontWeight: '700', letterSpacing: -0.5 }}>
+          <Text style={{ color: colors.white, fontSize: 22, fontFamily: 'Archivo_500Medium', letterSpacing: -0.5 }}>
             {t?.symbol || short(mint, 6)}
           </Text>
           <Text style={appStyles.muted}>{t?.name || 'Open the coin'}</Text>
@@ -133,7 +132,7 @@ function RequestCard({ r }: { r: BuyRequest }) {
           <View style={{ gap: 3 }}>
             <View style={appStyles.between}>
               <Text style={appStyles.muted}>Organic share of volume</Text>
-              <Text style={[appStyles.text, { fontWeight: '700' }]}>
+              <Text style={[appStyles.text, { fontFamily: 'Archivo_500Medium' }]}>
                 {(organic * 100).toFixed(organic < 0.1 ? 2 : 1)}%
               </Text>
             </View>
@@ -143,7 +142,9 @@ function RequestCard({ r }: { r: BuyRequest }) {
             <View style={{ gap: 3 }}>
               <View style={appStyles.between}>
                 <Text style={appStyles.muted}>Top 10 wallets hold</Text>
-                <Text style={[appStyles.text, { fontWeight: '700' }]}>{t.numbers.top10Pct.toFixed(1)}%</Text>
+                <Text style={[appStyles.text, { fontFamily: 'Archivo_500Medium' }]}>
+                  {t.numbers.top10Pct.toFixed(1)}%
+                </Text>
               </View>
               <ProgressBar value01={t.numbers.top10Pct / 100} color={colors.accent} height={6} />
             </View>

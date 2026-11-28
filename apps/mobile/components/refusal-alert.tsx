@@ -43,7 +43,6 @@ export function RefusalAlert() {
                 color: colors.red,
                 fontFamily: 'monospace',
                 fontSize: 10.5,
-                fontWeight: '800',
                 letterSpacing: 1.2,
               }}
             >
@@ -51,10 +50,13 @@ export function RefusalAlert() {
             </Text>
           </View>
           <Pressable onPress={dismissAlert} hitSlop={12} accessibilityLabel="Dismiss the alert">
-            <Text style={{ color: colors.muted, fontSize: 16, fontWeight: '700' }}>✕</Text>
+            <Text style={{ color: colors.muted, fontSize: 16, fontFamily: 'Archivo_500Medium' }}>✕</Text>
           </Pressable>
         </View>
-        <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600', lineHeight: 21 }} numberOfLines={5}>
+        <Text
+          style={{ color: colors.text, fontSize: 15, fontFamily: 'Archivo_500Medium', lineHeight: 21 }}
+          numberOfLines={5}
+        >
           {alert.message || `Your agent tried to buy ${short(alert.mint)}. The program refused.`}
         </Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>
@@ -65,7 +67,7 @@ export function RefusalAlert() {
             }}
             style={{ backgroundColor: colors.red, borderRadius: 999, flex: 1, paddingVertical: 11 }}
           >
-            <Text style={{ color: '#fff', fontSize: 12.5, fontWeight: '800', textAlign: 'center' }}>
+            <Text style={{ color: '#fff', fontSize: 12.5, fontFamily: 'Archivo_500Medium', textAlign: 'center' }}>
               Open the journal
             </Text>
           </Pressable>
@@ -77,7 +79,9 @@ export function RefusalAlert() {
               }}
               style={{ backgroundColor: colors.pillDark, borderRadius: 999, flex: 1, paddingVertical: 11 }}
             >
-              <Text style={{ color: colors.text, fontSize: 12.5, fontWeight: '800', textAlign: 'center' }}>
+              <Text
+                style={{ color: colors.text, fontSize: 12.5, fontFamily: 'Archivo_500Medium', textAlign: 'center' }}
+              >
                 Failed tx ↗
               </Text>
             </Pressable>

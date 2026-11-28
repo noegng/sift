@@ -167,7 +167,7 @@ export function TryAgentCard() {
       </View>
 
       {!isDemo ? (
-        <ActionButton title="Fund & Run Full 3-Step Demo (~45s)" tone="muted" iconGlyph="⚡" onPress={runFullTry} />
+        <ActionButton title="Fund my vault and run the demo (~1 min)" tone="muted" onPress={runFullTry} />
       ) : null}
 
       {pending ? (
@@ -197,7 +197,7 @@ export function TryAgentCard() {
           >
             <View style={{ backgroundColor: l.color, width: 3 }} />
             <View style={{ flex: 1, gap: 6 }}>
-              <Text style={[appStyles.text, { color: l.color, fontWeight: '700' }]}>{l.text}</Text>
+              <Text style={[appStyles.text, { color: l.color, fontFamily: 'Archivo_500Medium' }]}>{l.text}</Text>
               {s.kind === 'skipped' ? null : <CheckpointMini kind={l.checkpoint} stopAt={l.stopAt} />}
               <View style={appStyles.between}>
                 <Text style={[appStyles.muted, { fontFamily: 'monospace', fontSize: 10 }]}>
