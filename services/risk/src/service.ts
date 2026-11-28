@@ -4,6 +4,7 @@ import { createCache, type TtlCache } from './cache.ts';
 import { createLimiter, ok, skipped, type FetchLike, type Src } from './http.ts';
 import { fetchList, fetchToken, JUPITER_BASE, type JupToken } from './sources/jupiter.ts';
 import { fetchSummary, RUGCHECK_BASE, type RcSummary } from './sources/rugcheck.ts';
+import { isOffensive } from './names.ts';
 import { DEVNET_RPC, fetchMint, MAINNET_RPC, type MintInfo } from './sources/rpc.ts';
 import { computeVerdict, summarize } from './verdict.ts';
 import { attest, priceToManifest, type Oracle, type PriceManifest } from './attest.ts';
@@ -152,7 +153,7 @@ export function createRiskService(cfg: RiskConfig = {}) {
     const counts: FeedCounts = { green: 0, amber: 0, red: 0, hidden: 0, verified: 0 };
     const fetchedAt = Math.floor(now() / 1000);
     if (src.state !== 'ok') return { list: l, fetchedAt, source: src.state, counts, items: [] };
-    const tokens = src.data!;
+    const tokens = src.data!.filter((t) => !isOffensive(t));
     const items = await pool(tokens, cfg.concurrency ?? 4, async (t): Promise<FeedItem> => {
       // La liste porte déjà la fiche Jupiter complète : on la met en cache pour /token et /attest.
       await cache.get<JupToken | null>(`jup:${t.id}`, async () => ok(t));

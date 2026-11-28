@@ -42,7 +42,7 @@ export function TryAgentCard() {
       <Text style={appStyles.subtitle}>Try the agent</Text>
       <Text style={appStyles.muted}>
         The demo funds your vault on devnet replica markets (test USDC, no real money) and lets the agent trade for you:
-        a green buy, an amber request for your thumb, and a booby-trapped coin. About 30 seconds.
+        a green buy, an amber request for your thumb, and a booby-trapped coin. About a minute.
       </Text>
       <ActionButton title="Try the agent" onPress={run} />
       {steps?.map((s) => {

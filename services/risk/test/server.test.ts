@@ -51,10 +51,11 @@ test('GET /health with CORS and the oracle public key', async () => {
   assert.equal(pre.headers.get('access-control-allow-origin'), '*');
 });
 
-test('GET /feed?list=recent → 30 items, 12 red (hidden), 18 amber, 0 green', async () => {
+test('GET /feed?list=recent → 29 items (1 offensive name dropped), 12 red (hidden), 17 amber, 0 green', async () => {
   const b = await (await fetch(`${S.base}/feed?list=recent`)).json();
-  assert.equal(b.items.length, 30);
-  assert.deepEqual(b.counts, { green: 0, amber: 18, red: 12, hidden: 12, verified: 0 });
+  assert.equal(b.items.length, 29);
+  assert.ok(!b.items.some((x: any) => x.mint === '6HXuKbLUyD2MDqThpsRDH2B7X7C6Nss1VBwoTpNJpump'), 'offensive name filtered');
+  assert.deepEqual(b.counts, { green: 0, amber: 17, red: 12, hidden: 12, verified: 0 });
   const it = b.items[0];
   for (const k of ['mint', 'verdict', 'reasons', 'numbers', 'sources', 'computedAt', 'symbol', 'name', 'icon', 'isVerified', 'usdPrice', 'liquidity']) assert.ok(k in it, k);
 });
@@ -197,7 +198,7 @@ test('feed and token calls are cached (one Jupiter list call, RugCheck once per 
   await fetch(`${s.base}/feed?list=recent`);
   assert.equal(calls.filter((u) => u.endsWith('/recent')).length, 1);
   const rcCalls = calls.filter((u) => u.includes('rugcheck'));
-  assert.equal(rcCalls.length, 30);
+  assert.equal(rcCalls.length, 29); // 30 coins, 1 offensive name dropped before any RugCheck call
   await fetch(`${s.base}/token/${bySymbol('$AURA').id}`);
   assert.equal(calls.filter((u) => u.includes('/search')).length, 0); // fiche Jupiter déjà en cache via la liste
 });
