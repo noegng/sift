@@ -3,6 +3,7 @@
 import * as WebBrowser from 'expo-web-browser'
 import { useRouter } from 'expo-router'
 import { Pressable, Text, View } from 'react-native'
+import Animated, { SlideInUp } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { explorerTx } from '@/constants/app-config'
 import { colors } from '@/constants/app-styles'
@@ -16,7 +17,8 @@ export function RefusalAlert() {
   if (!alert) return null
   const sig = alert.signature
   return (
-    <View
+    <Animated.View
+      entering={SlideInUp.duration(220)}
       style={{ left: 10, position: 'absolute', right: 10, top: insets.top + 8, zIndex: 100 }}
       pointerEvents="box-none"
     >
@@ -88,6 +90,6 @@ export function RefusalAlert() {
           ) : null}
         </View>
       </View>
-    </View>
+    </Animated.View>
   )
 }

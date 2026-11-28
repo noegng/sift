@@ -21,10 +21,10 @@ On Solana, memecoin volume and holder counts are manufactured: bundled supply he
 6. Read the agent journal: every buy, sell, approval request and refusal, each with its transaction; click one to replay the checkpoint.
 
 ### On a phone (Seeker track), about 1–3 minutes
-- **Option A — Zero install (any phone / browser, 15 seconds):** Open `/mobile/` on the live URL (or `http://<your-mac-lan-ip>:8797/mobile/` on local Wi-Fi), go to **Vault → Inspect Live Demo Vault (1-tap)**. It loads the real devnet vault on-chain without needing a wallet or devnet SOL, shows the live mandate and pending amber `BuyRequest` accounts, and lets you trigger real devnet agent transactions (**Replay Attack**, **Green Buy**, **Amber Request**, **Exit**).
-- **Option B — Full MWA signing on Android / Solana Mobile Seeker (~3 minutes):**
+- **Option A — Zero install, full signing (any phone / browser, ~1 minute):** Open `/mobile/` on the live URL (or `http://<your-mac-lan-ip>:8797/mobile/` on local Wi-Fi), then **Vault → Start a sandbox vault**. The page generates a devnet key **on your device**, the server sends it 0.05 SOL, you create your own vault and the agent trades for it. **Approve** and **KILL** are real devnet transactions signed by that key (visible in the explorer); **Reset sandbox** forgets it. The demo vault can also be inspected read-only (**Inspect Live Demo Vault**), and the four scenarios (**Replay Attack**, **Green Buy**, **Amber Request**, **Exit**) run without any wallet.
+- **Option B — Sign with your own phone wallet, Android / Solana Mobile Seeker (~3 minutes):**
   1. Install the standalone APK (`app-release.apk` / GitHub release — connects to the public Railway server out of the box) and a devnet MWA wallet (Seed Vault on Seeker, or Solana Mobile's Fake Wallet); get a little devnet SOL.
-  2. **Vault → Connect MWA Wallet → Sign & create vault** (or tap **Inspect Live Demo Vault** first to explore without SOL).
+  2. **Vault → Connect MWA Wallet → Sign & create vault** (or start a sandbox vault to explore without SOL).
   3. **Test the on-chain guard**: run single scenarios or the 3-step demo; the booby-trapped coin is refused on-chain (the phone vibrates).
   4. **Approvals**: approve or reject the amber buy with one MWA signature. **Kill**: stop the agent, then lift it.
 

@@ -1,10 +1,11 @@
 import { SceneBackdrop } from '@/components/atmosphere'
 import { Ionicons } from '@expo/vector-icons'
 import type React from 'react'
+import { useEffect, useState } from 'react'
 import { Tabs, useRouter } from 'expo-router'
 import { ColorValue, Pressable, Text, View } from 'react-native'
 import { colors } from '@/constants/app-styles'
-import { useBuyRequests, useIsDemoOwner, useOwner, useVault } from '@/hooks/use-guard'
+import { useBuyRequests, useCanSign, useIsDemoOwner, useOwner, useVault } from '@/hooks/use-guard'
 import { short } from '@/lib/format'
 
 const icon = (name: React.ComponentProps<typeof Ionicons>['name']) =>
@@ -29,6 +30,7 @@ function HeaderRight() {
   const router = useRouter()
   const owner = useOwner()
   const isDemo = useIsDemoOwner()
+  const canSign = useCanSign()
   const vault = useVault()
   const killed = vault.data?.killed
   return (
@@ -58,23 +60,36 @@ function HeaderRight() {
         onPress={() => router.navigate('/vault')}
         style={{
           alignItems: 'center',
-          backgroundColor: killed ? colors.cardAlt : colors.killBg,
+          backgroundColor: killed ? colors.cardAlt : canSign ? colors.killBg : 'transparent',
+          borderColor: killed ? colors.border : canSign ? colors.killBg : colors.muted + '77',
           borderRadius: 999,
+          borderWidth: 1,
           flexDirection: 'row',
           gap: 5,
           paddingHorizontal: 13,
           paddingVertical: 6,
         }}
       >
-        <View
+        {canSign ? (
+          <View
+            style={{
+              backgroundColor: killed ? colors.muted : colors.white,
+              borderRadius: 3,
+              height: 6,
+              width: 6,
+            }}
+          />
+        ) : (
+          <Text style={{ color: colors.muted, fontSize: 10 }}>🔒</Text>
+        )}
+        <Text
           style={{
-            backgroundColor: killed ? colors.muted : colors.white,
-            borderRadius: 3,
-            height: 6,
-            width: 6,
+            color: canSign ? '#fff' : colors.muted,
+            fontSize: 11.5,
+            fontFamily: 'Archivo_500Medium',
+            letterSpacing: 1,
           }}
-        />
-        <Text style={{ color: '#fff', fontSize: 11.5, fontFamily: 'Archivo_500Medium', letterSpacing: 1 }}>
+        >
           {killed ? 'KILLED' : 'KILL'}
         </Text>
       </Pressable>
@@ -84,7 +99,16 @@ function HeaderRight() {
 
 export default function TabsLayout() {
   const requests = useBuyRequests()
-  const pending = requests.data?.length ?? 0
+  // Date.now() n'est pas appelé pendant le rendu (règle de pureté du compilateur React) : on rafraîchit le badge
+  // toutes les 5 s, ce qui suffit pour retirer les demandes expirées (fenêtre de 10 min).
+  const [nowSec, setNowSec] = useState(0)
+  useEffect(() => {
+    const tick = () => setNowSec(Date.now() / 1000)
+    tick()
+    const id = setInterval(tick, 5000)
+    return () => clearInterval(id)
+  }, [])
+  const pending = nowSec ? (requests.data ?? []).filter((r) => r.createdAt + 600 > nowSec).length : 0
   return (
     <Tabs
       screenLayout={({ children }) => <SceneBackdrop>{children}</SceneBackdrop>}
@@ -95,6 +119,7 @@ export default function TabsLayout() {
         headerTitleStyle: { fontSize: 18, fontFamily: 'Archivo_500Medium' },
         headerRight: () => <HeaderRight />,
         sceneStyle: { backgroundColor: colors.bg },
+        animation: 'fade',
         tabBarActiveTintColor: colors.white,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontSize: 11, fontFamily: 'Archivo_500Medium', marginTop: 2 },

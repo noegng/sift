@@ -1,0 +1,202 @@
+// « Start a sandbox vault » : clé devnet générée dans l'appareil, 0,05 SOL envoyés par le serveur, coffre créé et
+// signé par le visiteur, puis l'agent trade pour lui. Tout est réel sur devnet ; le serveur ne détient aucune clé
+// de propriétaire et chaque visiteur n'arrête que son propre coffre.
+import { useQueryClient } from '@tanstack/react-query'
+import { useMobileWallet } from '@wallet-ui/react-native-web3js'
+import { useRef, useState } from 'react'
+import { Text, View } from 'react-native'
+import { ActionButton, ExplorerLink, Kicker } from '@/components/sift-ui'
+import { appStyles, colors } from '@/constants/app-styles'
+import { useHealth } from '@/hooks/use-guard'
+import { api } from '@/lib/api'
+import { configPda } from '@/lib/guard'
+import { createSandboxVault } from '@/lib/sandbox'
+import { formatError } from '@/utils/format-error'
+import { useSandbox } from '@/providers/sandbox-provider'
+import { useSettings } from '@/providers/settings-provider'
+
+type StepState = 'idle' | 'run' | 'ok' | 'err'
+type Step = { key: string; label: string; state: StepState; sig?: string | null; detail?: string }
+
+const INITIAL: Step[] = [
+  { key: 'keys', label: 'Devnet key generated in this device', state: 'idle' },
+  { key: 'fund', label: '0.05 devnet SOL received', state: 'idle' },
+  { key: 'vault', label: 'Your vault created and signed by you', state: 'idle' },
+  { key: 'agent', label: 'The agent trades for your vault', state: 'idle' },
+]
+
+const MIN_LAMPORTS = 30_000_000 // 0,03 SOL : de quoi payer le rent du coffre et les frais
+
+export function SandboxCard() {
+  const { keypair, create, reset } = useSandbox()
+  const { connection } = useMobileWallet()
+  const { apiUrl } = useSettings()
+  const health = useHealth()
+  const qc = useQueryClient()
+  const [steps, setSteps] = useState<Step[]>(INITIAL)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const starting = useRef(false)
+
+  function mark(key: string, state: StepState, patch: Partial<Step> = {}) {
+    setSteps((prev) => prev.map((s) => (s.key === key ? { ...s, state, ...patch } : s)))
+  }
+
+  async function start() {
+    if (busy || starting.current) return
+    starting.current = true
+    setBusy(true)
+    setError(null)
+    setSteps(INITIAL)
+    try {
+      const kp = keypair ?? (await create())
+      mark('keys', 'ok', { detail: kp.publicKey.toBase58() })
+
+      const lamports = await connection.getBalance(kp.publicKey)
+      if (lamports < MIN_LAMPORTS) {
+        mark('fund', 'run')
+        const funded = await api.sandboxFund(apiUrl, kp.publicKey.toBase58())
+        mark('fund', 'ok', { sig: funded.signature })
+      } else {
+        mark('fund', 'ok', { detail: 'already funded on devnet' })
+      }
+
+      const bot = health.data?.bot
+      const oracle = health.data?.oracle
+      if (!bot || !oracle) throw new Error('The risk server did not expose the demo agent or oracle key.')
+      const existing = await connection.getAccountInfo(configPda(kp.publicKey))
+      if (!existing) {
+        mark('vault', 'run')
+        const sig = await createSandboxVault({ connection, keypair: kp, bot, oracle })
+        mark('vault', 'ok', { sig })
+      } else {
+        mark('vault', 'ok', { detail: 'already on devnet' })
+      }
+
+      mark('agent', 'run')
+      const res = await fetch(`${apiUrl}/demo/try`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ owner: kp.publicKey.toBase58() }),
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(body?.error ?? `HTTP ${res.status}`)
+      mark('agent', 'ok', { detail: `${(body.steps ?? []).length} agent decisions` })
+
+      await qc.invalidateQueries({ queryKey: ['vault'] })
+      await qc.invalidateQueries({ queryKey: ['requests'] })
+      await qc.invalidateQueries({ queryKey: ['journal'] })
+    } catch (e) {
+      const msg = formatError(e)
+      setError(msg)
+      setSteps((prev) => prev.map((s) => (s.state === 'run' ? { ...s, state: 'err', detail: msg } : s)))
+    } finally {
+      setBusy(false)
+      starting.current = false
+    }
+  }
+
+  const started = steps.some((s) => s.state === 'ok')
+
+  return (
+    <View
+      style={{
+        backgroundColor: colors.card,
+        borderColor: '#FFD84A66',
+        borderRadius: 18,
+        borderWidth: 1,
+        gap: 12,
+        padding: 16,
+      }}
+    >
+      <View style={{ gap: 2 }}>
+        <Kicker>01 · SANDBOX VAULT · DEVNET ONLY</Kicker>
+        <Text style={{ color: colors.white, fontSize: 20, fontWeight: '700', letterSpacing: -0.4 }}>
+          Sign it yourself, in one minute
+        </Text>
+      </View>
+      <Text style={appStyles.muted}>
+        This device generates a devnet key, the server sends it 0.05 SOL, and you create your own vault. Nobody else
+        holds the owner key: KILL, Approve and Reject are real transactions signed here.
+      </Text>
+
+      {steps.map((s) => (
+        <View key={s.key} style={{ alignItems: 'flex-start', flexDirection: 'row', gap: 10 }}>
+          <View
+            style={{
+              alignItems: 'center',
+              backgroundColor:
+                s.state === 'ok' ? colors.green + '22' : s.state === 'err' ? colors.red + '22' : colors.cardAlt,
+              borderColor: s.state === 'ok' ? colors.green : s.state === 'err' ? colors.red : colors.border,
+              borderRadius: 11,
+              borderWidth: 1,
+              height: 22,
+              justifyContent: 'center',
+              marginTop: 1,
+              width: 22,
+            }}
+          >
+            <Text
+              style={{
+                color: s.state === 'ok' ? colors.green : s.state === 'err' ? colors.red : colors.muted,
+                fontSize: 11,
+                fontWeight: '800',
+              }}
+            >
+              {s.state === 'ok' ? '✓' : s.state === 'err' ? '✕' : s.state === 'run' ? '…' : '·'}
+            </Text>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ color: s.state === 'idle' ? colors.muted : colors.text, fontSize: 13.5, fontWeight: '600' }}>
+              {s.label}
+            </Text>
+            {s.detail && s.state !== 'err' ? (
+              <Text style={{ color: colors.muted, fontFamily: 'monospace', fontSize: 10.5 }} numberOfLines={1}>
+                {s.detail}
+              </Text>
+            ) : null}
+            {s.sig ? (
+              <ExplorerLink url={`https://explorer.solana.com/tx/${s.sig}?cluster=devnet`} label="Transaction ↗" />
+            ) : null}
+          </View>
+        </View>
+      ))}
+
+      {error ? (
+        <Text style={{ color: colors.red, fontSize: 12.5, lineHeight: 18 }} numberOfLines={4}>
+          {error}
+        </Text>
+      ) : null}
+
+      {!started ? (
+        <ActionButton
+          title={busy ? 'Starting…' : 'Start a sandbox vault'}
+          tone="accent"
+          iconGlyph="⚡"
+          big
+          onPress={start}
+        />
+      ) : (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <View style={{ flex: 1 }}>
+            <ActionButton title="Run the agent again" tone="muted" onPress={start} disabled={busy} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <ActionButton
+              title="Reset sandbox"
+              tone="muted"
+              onPress={async () => {
+                setSteps(INITIAL)
+                setError(null)
+                await reset()
+              }}
+            />
+          </View>
+        </View>
+      )}
+      <Text style={appStyles.muted}>
+        The key stays in this app storage and is never sent to the server. Devnet only: no real money.
+      </Text>
+    </View>
+  )
+}

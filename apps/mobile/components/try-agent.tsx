@@ -4,46 +4,23 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
-import { ActionButton, Card, CheckpointMini, ExplorerLink, Kicker } from '@/components/sift-ui'
+import { Checkpoint } from '@/components/checkpoint'
+import { ActionButton, Card, ExplorerLink, Kicker } from '@/components/sift-ui'
 import { appStyles, colors } from '@/constants/app-styles'
 import { useIsDemoOwner, useOwner } from '@/hooks/use-guard'
+import { STATIONS, stationForError } from '@/lib/stations'
 import { useJournal } from '@/providers/journal-provider'
 import { useSettings } from '@/providers/settings-provider'
 
 type Step = {
+  /** Identifiant stable : une étape garde sa clé React quand de nouvelles arrivent au-dessus. */
+  id: string
   symbol: string
   kind: 'buy' | 'sell' | 'approval' | 'attack' | 'skipped'
   ok: boolean
   error: string | null
   explorer: string | null
   message?: string | null
-}
-
-/** Station du programme où le refus a eu lieu, d'après le code d'erreur. */
-const STOP_AT: Record<string, number> = {
-  Killed: 0,
-  MintAuthorityActive: 1,
-  FreezeAuthorityActive: 1,
-  NotATokenMint: 1,
-  MintMarketMismatch: 1,
-  NotAManifestMarket: 1,
-  PermanentDelegate: 1,
-  TransferHook: 1,
-  NonTransferable: 1,
-  DefaultFrozen: 1,
-  HighTransferFee: 1,
-  NoAttestation: 2,
-  BadAttestation: 2,
-  WrongOracle: 2,
-  AttestationMintMismatch: 2,
-  AttestationExpired: 2,
-  TokenFlagged: 3,
-  NeedsOwnerApproval: 3,
-  NotAmberVerdict: 3,
-  OutsideCollar: 4,
-  TooBig: 4,
-  DailyBudgetExceeded: 4,
-  BadExponent: 4,
 }
 
 const LINE: Record<
@@ -54,20 +31,20 @@ const LINE: Record<
     text: s.message || (s.ok ? `Bought ${s.symbol}: every check passed` : `${s.symbol}: buy refused`),
     color: s.ok ? colors.green : colors.red,
     checkpoint: s.ok ? 'buy' : 'refused',
-    stopAt: s.error && s.error in STOP_AT ? STOP_AT[s.error] : 0,
+    stopAt: stationForError(s.error) ?? 0,
   }),
   sell: (s) => ({
     text: s.message || (s.ok ? `Sold ${s.symbol}: exits are never blocked` : `${s.symbol}: sell failed`),
     color: s.ok ? colors.accent : colors.red,
     checkpoint: s.ok ? 'sell' : 'refused',
-    stopAt: s.error && s.error in STOP_AT ? STOP_AT[s.error] : 0,
+    stopAt: stationForError(s.error) ?? 0,
   }),
   approval: (s) => ({
     text:
       s.message || (s.ok ? `${s.symbol} is amber: approve or reject it in Approvals` : `${s.symbol}: request failed`),
     color: colors.amber,
     checkpoint: s.ok ? 'approval' : 'refused',
-    stopAt: s.error && s.error in STOP_AT ? STOP_AT[s.error] : 3,
+    stopAt: stationForError(s.error) ?? 3,
   }),
   attack: (s) => ({
     text:
@@ -77,7 +54,7 @@ const LINE: Record<
         : `${s.symbol}: the agent was fooled, the program refused`),
     color: s.ok ? colors.amber : colors.red,
     checkpoint: s.ok ? 'buy' : 'refused',
-    stopAt: s.error && s.error in STOP_AT ? STOP_AT[s.error] : 1,
+    stopAt: stationForError(s.error) ?? 1,
   }),
   skipped: (s) => ({
     text: `${s.symbol} is red: the agent did not even try`,
@@ -86,6 +63,10 @@ const LINE: Record<
     stopAt: 0,
   }),
 }
+
+/** Identifiant d'étape : stable tant que l'étape est affichée (pas de ré-animation des lignes anciennes). */
+let stepSeq = 0
+const nextStepId = () => `step-${++stepSeq}`
 
 export function TryAgentCard() {
   const owner = useOwner()
@@ -107,6 +88,7 @@ export function TryAgentCard() {
     const kind: Step['kind'] =
       scenario === 'attack' ? 'attack' : scenario === 'green' ? 'buy' : scenario === 'amber' ? 'approval' : 'sell'
     const step: Step = {
+      id: nextStepId(),
       symbol: body.symbol ?? scenario.toUpperCase(),
       kind,
       ok: scenario === 'attack' ? !body.refused : !!body.ok,
@@ -129,7 +111,8 @@ export function TryAgentCard() {
     })
     const body = await res.json().catch(() => ({}))
     if (!res.ok) throw new Error(body?.error ?? `HTTP ${res.status}`)
-    setSteps(body.steps)
+    const incoming: Omit<Step, 'id'>[] = Array.isArray(body.steps) ? body.steps : []
+    setSteps(incoming.map((step) => ({ ...step, id: nextStepId() })))
     await qc.invalidateQueries({ queryKey: ['vault'] })
     await qc.invalidateQueries({ queryKey: ['requests'] })
     await refreshJournal()
@@ -180,11 +163,12 @@ export function TryAgentCard() {
           }}
         />
       ) : null}
-      {steps?.map((s, idx) => {
+      {steps?.map((s) => {
         const l = LINE[s.kind](s)
+        const station = s.kind === 'skipped' ? null : STATIONS[l.stopAt]
         return (
           <View
-            key={`${s.symbol}-${s.kind}-${idx}`}
+            key={s.id}
             style={{
               backgroundColor: colors.cardAlt,
               borderRadius: 14,
@@ -198,10 +182,17 @@ export function TryAgentCard() {
             <View style={{ backgroundColor: l.color, width: 3 }} />
             <View style={{ flex: 1, gap: 6 }}>
               <Text style={[appStyles.text, { color: l.color, fontFamily: 'Archivo_500Medium' }]}>{l.text}</Text>
-              {s.kind === 'skipped' ? null : <CheckpointMini kind={l.checkpoint} stopAt={l.stopAt} />}
+              {s.kind === 'skipped' ? null : <Checkpoint kind={l.checkpoint} stopAt={l.stopAt} runKey={s.id} />}
               <View style={appStyles.between}>
                 <Text style={[appStyles.muted, { fontFamily: 'monospace', fontSize: 10 }]}>
-                  {s.error ? s.error : s.kind === 'approval' ? 'buy request on-chain' : 'on-chain'}
+                  {s.kind === 'skipped'
+                    ? 'red verdict · no transaction'
+                    : (s.error ??
+                      (l.checkpoint === 'refused' && station
+                        ? `stopped at ${station.label}`
+                        : s.kind === 'approval'
+                          ? 'buy request on-chain'
+                          : 'on-chain'))}
                 </Text>
                 {s.explorer ? <ExplorerLink url={s.explorer} label="Transaction ↗" /> : null}
               </View>

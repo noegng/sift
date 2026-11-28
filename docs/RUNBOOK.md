@@ -35,6 +35,24 @@ If the phone owns the vault, set `OWNER_PUBKEY=<phone wallet>` in step 2 instead
 Without the maker key, buys use the world price within the collar; without the payer/mint authority, `exit` refuses with an explicit reason instead of pretending.
 Smoke test on a running demo server: `curl -s -X POST :8791/demo/scenario -H 'content-type: application/json' -d '{"scenario":"exit"}' | jq .steps`.
 
+## Sandbox vaults (jury path without a wallet)
+`POST /demo/sandbox/fund {owner}` sends **0.05 devnet SOL** from `SIFT_PAYER_SECRET` so a visitor can create and
+sign their own vault in the browser (`/mobile/` → Vault → Start a sandbox vault). The private key is generated in the
+browser/phone and never reaches the server.
+| Rule | Value |
+|---|---|
+| Amount | 0.05 SOL (50 000 000 lamports) |
+| Once per address | second call → 429 |
+| Already holds > 0.02 SOL | 409 |
+| Per IP and per hour | 3 (429 with the retry time) |
+| Global per UTC day | 100 (≈ 5 SOL worst case) |
+| Funder floor | 0.3 SOL → 503 `sandbox funding is temporarily exhausted` |
+Counters are in memory: a redeploy resets them. The funder must be the **quote mint authority** as well
+(`SIFT_PAYER_SECRET`), otherwise `/demo/try` fails with `funding failed: program error 4` (OwnerMismatch).
+Recharge the funder from the deployment wallet: `solana transfer <funder pubkey> 5 --url devnet --keypair keys/funder.json`.
+Smoke test: `curl -s -X POST :8797/demo/sandbox/fund -H 'content-type: application/json' -d '{"owner":"<base58>"}' | jq .`
+Tests: `node --test services/app/test/*.test.mjs`.
+
 ## Before recording (program build)
 The devnet program must be the build that contains the review fixes (IOC buys, Token-2022 extension checks, 10-minute approval window). Compare the local artifact with the chain before the demo:
 `anchor build --no-idl` then check that the deployed ProgramData hash matches `target/deploy/guard.so` (or redeploy with the upgrade authority wallet). A stale build still refuses red coins, but its buys can rest on the book instead of being ImmediateOrCancel.

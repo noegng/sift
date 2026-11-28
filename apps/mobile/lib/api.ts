@@ -55,12 +55,43 @@ async function getJson<T>(base: string, path: string): Promise<T> {
   }
 }
 
+async function postJson<T>(base: string, path: string, payload: unknown): Promise<T> {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
+  try {
+    const res = await fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: ctrl.signal,
+    })
+    const body = await res.json().catch(() => null)
+    if (!res.ok) {
+      const msg = body && typeof body === 'object' && 'error' in body ? String(body.error) : `HTTP ${res.status}`
+      throw new ApiError(msg, res.status)
+    }
+    return body as T
+  } catch (e) {
+    if (e instanceof ApiError) throw e
+    throw new ApiError(`Risk server unreachable at ${base} (${e instanceof Error ? e.message : String(e)})`, 0)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export interface SandboxFundResponse {
+  signature: string
+  lamports: number
+  explorer: string
+}
+
 export const api = {
   health: (base: string) => getJson<HealthResponse>(base, '/health'),
   world: (base: string) => getJson<WorldResponse>(base, '/world'),
   feed: (base: string, list: FeedList) => getJson<FeedResponse>(base, `/feed?list=${list}`),
   token: (base: string, mint: string) => getJson<TokenView>(base, `/token/${encodeURIComponent(mint)}`),
   replicas: (base: string) => getJson<Replica[]>(base, '/replicas'),
+  sandboxFund: (base: string, owner: string) => postJson<SandboxFundResponse>(base, '/demo/sandbox/fund', { owner }),
   activity: async (base: string, limit = 100): Promise<JournalEvent[]> => {
     const body = await getJson<JournalEvent[] | { events?: JournalEvent[] }>(base, `/activity?limit=${limit}`)
     return Array.isArray(body) ? body : (body.events ?? [])

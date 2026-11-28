@@ -18,7 +18,7 @@ import {
 } from '@/components/sift-ui'
 import { explorerAddress } from '@/constants/app-config'
 import { appStyles, colors } from '@/constants/app-styles'
-import { useBuyRequests, useGuardActions, useOwner, useVault } from '@/hooks/use-guard'
+import { useBuyRequests, useCanSign, useGuardActions, useOwner, useVault } from '@/hooks/use-guard'
 import { api } from '@/lib/api'
 import { ago, price, short } from '@/lib/format'
 import type { BuyRequest } from '@/lib/guard'
@@ -28,6 +28,13 @@ export default function ApprovalsScreen() {
   const owner = useOwner()
   const vault = useVault()
   const requests = useBuyRequests()
+  const now = useNow()
+  const all = requests.data ?? []
+  const waiting = all
+    .filter((r) => r.createdAt + 600 > now / 1000)
+    .sort((a, b) => a.createdAt + 600 - (b.createdAt + 600))
+  const expired = all.filter((r) => r.createdAt + 600 <= now / 1000)
+  const [showExpired, setShowExpired] = useState(false)
 
   return (
     <ScrollView
@@ -60,10 +67,30 @@ export default function ApprovalsScreen() {
       ) : null}
       {requests.isLoading ? <Loading label="Reading buy requests on devnet…" /> : null}
       {requests.error ? <Banner tone="amber">Could not read requests: {requests.error.message}</Banner> : null}
-      {requests.data && requests.data.length === 0 ? <Text style={appStyles.muted}>No pending request.</Text> : null}
-      {requests.data?.map((r) => (
+      {requests.data && all.length === 0 ? <Text style={appStyles.muted}>No pending request.</Text> : null}
+      {waiting.map((r) => (
         <RequestCard key={r.address.toBase58()} r={r} />
       ))}
+      {waiting.length > 0 && expired.length > 0 ? (
+        <Text style={appStyles.muted}>{expired.length} expired request(s) below.</Text>
+      ) : null}
+      {expired.length > 0 ? (
+        <>
+          <Pressable onPress={() => setShowExpired((s) => !s)}>
+            <Card style={{ gap: 4 }}>
+              <View style={appStyles.between}>
+                <Text style={[appStyles.muted, { fontSize: 12.5 }]}>
+                  Expired ({expired.length}) · the attestation is older than 10 min
+                </Text>
+                <Text style={{ color: colors.text, fontSize: 12, fontWeight: '700' }}>
+                  {showExpired ? 'Hide ↑' : 'Review →'}
+                </Text>
+              </View>
+            </Card>
+          </Pressable>
+          {showExpired ? expired.map((r) => <RequestCard key={r.address.toBase58()} r={r} />) : null}
+        </>
+      ) : null}
     </ScrollView>
   )
 }
@@ -81,6 +108,7 @@ function RequestCard({ r }: { r: BuyRequest }) {
   const { apiUrl } = useSettings()
   const router = useRouter()
   const { approve, reject } = useGuardActions()
+  const canSign = useCanSign()
   const vault = useVault()
   const now = useNow()
   const mint = r.mint.toBase58()
@@ -178,12 +206,23 @@ function RequestCard({ r }: { r: BuyRequest }) {
       <ExplorerLink url={explorerAddress(r.address.toBase58())} label={`Request ${short(r.address.toBase58(), 6)}`} />
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
         <View style={{ flex: 1 }}>
-          <ActionButton title="Approve" tone="green" iconGlyph="✓" disabled={expired} onPress={() => approve(r)} />
+          <ActionButton
+            title="Approve"
+            tone="green"
+            iconGlyph="✓"
+            disabled={expired || !canSign}
+            onPress={() => approve(r)}
+          />
         </View>
         <View style={{ flex: 1 }}>
-          <ActionButton title="Reject" tone="muted" iconGlyph="✕" onPress={() => reject(r)} />
+          <ActionButton title="Reject" tone="muted" iconGlyph="✕" disabled={!canSign} onPress={() => reject(r)} />
         </View>
       </View>
+      {!canSign ? (
+        <Text style={[appStyles.muted, { fontSize: 11.5 }]}>
+          Read-only demo vault: start your own sandbox vault in the Vault tab to sign Approve / Reject.
+        </Text>
+      ) : null}
       {expired ? (
         <Text style={appStyles.muted}>The attestation expired: reject to close the request and recover its rent.</Text>
       ) : null}

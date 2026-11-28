@@ -36,9 +36,31 @@ const { createHandler } = await import('../risk/src/server.ts');
 const { risk, journal, oracle, activityToken } = fromEnv();
 const riskHandler = createHandler({ risk, journal, activityToken });
 const demo = process.env.SIFT_BOT_SECRET || process.env.KEYS_DIR ? await import('../agent/src/agent-core.mjs') : null;
-const { explorer } = await import('../agent/src/chain.mjs');
+const { conn, explorer, loadKey, send } = await import('../agent/src/chain.mjs');
+const { SystemProgram, PublicKey } = await import('@solana/web3.js');
 const tryMod = demo && process.env.SIFT_PAYER_SECRET ? await import('../agent/src/try.mjs') : null;
 let tryBusy = false;
+
+// Bac à sable : le visiteur génère sa clé, on lui vire 0,05 SOL pour qu'il crée et pilote SON coffre.
+// Le payeur est aussi celui de « Try the agent » : plancher de 0,3 SOL pour ne pas l'assécher.
+const { createSandboxFunder } = await import('./sandbox.mjs');
+const sandboxPayer = process.env.SIFT_PAYER_SECRET ? loadKey('payer', { create: false }) : null;
+const sandbox = sandboxPayer
+  ? createSandboxFunder({
+      parseAddress: (s) => new PublicKey(s).toBase58(),
+      getBalanceLamports: (address) => conn.getBalance(new PublicKey(address)),
+      getFunderLamports: () => conn.getBalance(sandboxPayer.publicKey),
+      transferLamports: async (to, lamports) => {
+        const r = await send(
+          [SystemProgram.transfer({ fromPubkey: sandboxPayer.publicKey, toPubkey: new PublicKey(to), lamports })],
+          [sandboxPayer],
+        );
+        if (!r.ok) throw new Error(r.error?.message ?? 'transfer failed');
+        return r.signature;
+      },
+      explorer,
+    })
+  : null;
 
 const web = join(root, 'apps/web');
 const types = {
@@ -144,6 +166,20 @@ createServer(async (req, res) => {
   }
   if (req.method === 'GET' && path === '/vaults') {
     try { return json(res, 200, await listVaults()); } catch (e) { return json(res, 502, { error: String(e.message).slice(0, 200) }); }
+  }
+  if (path === '/demo/sandbox/fund' && req.method === 'POST') {
+    // Finance la clé devnet générée par le navigateur du visiteur (une fois par adresse, 3 par IP et par heure,
+    // 100 par jour, plancher funder 0,3 SOL). Le serveur ne reçoit jamais la clé privée.
+    if (!sandbox) return json(res, 503, { error: 'sandbox funding is not configured on this server' });
+    let body = '';
+    for await (const chunk of req) { body += chunk; if (body.length > 4096) return json(res, 413, { error: 'body too large' }); }
+    let owner;
+    try { owner = JSON.parse(body || '{}').owner; } catch { return json(res, 400, { error: 'invalid JSON' }); }
+    const ip = String(req.headers['x-forwarded-for'] ?? req.socket?.remoteAddress ?? '')
+      .split(',')[0]
+      .trim() || 'unknown';
+    const r = await sandbox.fund({ owner, ip });
+    return json(res, r.status, r.body);
   }
   if (path === '/demo/try' && req.method === 'POST') {
     // « Try the agent » : alimente le coffre d'un juré sur les marchés de démo et fait trader l'agent pour lui.

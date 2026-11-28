@@ -1,9 +1,25 @@
 // Composants d'interface partagés par les écrans de Sift (Design System "Stocks.ai × Sooth Blueprint").
 import * as WebBrowser from 'expo-web-browser'
-import { PropsWithChildren, ReactNode, useState } from 'react'
+import { PropsWithChildren, ReactNode, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleProp, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { appStyles, colors, verdictColor, verdictLabel } from '@/constants/app-styles'
 import { formatError } from '@/utils/format-error'
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
+
+/** Enfoncement léger d'un appui (0.98), sans changer les noms ni les props existantes. */
+function usePressScale() {
+  const scale = useSharedValue(1)
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
+  const onPressIn = () => {
+    scale.set(withTiming(0.98, { duration: 110 }))
+  }
+  const onPressOut = () => {
+    scale.set(withTiming(1, { duration: 160 }))
+  }
+  return { style, onPressIn, onPressOut }
+}
 
 export function Kicker({ children }: PropsWithChildren) {
   return <Text style={appStyles.kicker}>{children}</Text>
@@ -27,7 +43,24 @@ export function SplitAmount({
   center?: boolean
 }) {
   const safe = Number.isFinite(amount) ? amount : 0
-  const [whole, dec = '00'] = safe.toFixed(2).split('.')
+  const [shown, setShown] = useState(safe)
+  const shownRef = useRef(safe)
+  // Le chiffre clé défile (500 ms) quand la valeur change : budget restant, volume, ratio.
+  useEffect(() => {
+    const from = shownRef.current
+    if (from === safe) return
+    const start = Date.now()
+    const id = setInterval(() => {
+      const p = Math.min(1, (Date.now() - start) / 500)
+      const eased = 1 - (1 - p) ** 3
+      const next = from + (safe - from) * eased
+      shownRef.current = next
+      setShown(next)
+      if (p >= 1) clearInterval(id)
+    }, 33)
+    return () => clearInterval(id)
+  }, [safe])
+  const [whole, dec = '00'] = shown.toFixed(2).split('.')
   const wholeFmt = Number(whole).toLocaleString('en-US')
   return (
     <Text
@@ -72,8 +105,26 @@ export function VerdictBadge({ verdict, compact }: { verdict: number | null | un
   )
 }
 
-export function Card({ children, style }: PropsWithChildren<{ style?: StyleProp<ViewStyle> }>) {
-  return <View style={[appStyles.card, style]}>{children}</View>
+export function Card({
+  children,
+  style,
+  onPress,
+}: PropsWithChildren<{ style?: StyleProp<ViewStyle>; onPress?: () => void }>) {
+  const press = usePressScale()
+  // Sans `onPress`, la carte reste une simple View : sinon son Pressable capterait les appuis
+  // destinés aux boutons qu'elle contient, et aux Pressable qui l'enveloppent.
+  if (!onPress) return <View style={[appStyles.card, style]}>{children}</View>
+  return (
+    <AnimatedPressable
+      accessibilityRole="button"
+      onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      style={[appStyles.card, style, press.style]}
+    >
+      {children}
+    </AnimatedPressable>
+  )
 }
 
 /** Jauge horizontale : volume humain vs affiché, budget consommé, compte à rebours d'approbation. */
@@ -283,6 +334,7 @@ export function ActionButton({
 }) {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<ActionResult | null>(null)
+  const press = usePressScale()
   const bg =
     tone === 'red'
       ? colors.red
@@ -311,21 +363,26 @@ export function ActionButton({
 
   return (
     <View style={{ gap: 6 }}>
-      <Pressable
+      <AnimatedPressable
         disabled={disabled || busy}
         onPress={() => void run()}
-        style={({ pressed }) => ({
-          alignItems: 'center',
-          backgroundColor: bg,
-          borderRadius: 32,
-          flexDirection: 'row',
-          justifyContent: 'center',
-          minHeight: big ? 60 : 52,
-          opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
-          paddingHorizontal: 18,
-          paddingVertical: big ? 16 : 13,
-          gap: 10,
-        })}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        style={[
+          {
+            alignItems: 'center',
+            backgroundColor: bg,
+            borderRadius: 32,
+            flexDirection: 'row',
+            justifyContent: 'center',
+            minHeight: big ? 60 : 52,
+            opacity: disabled ? 0.4 : 1,
+            paddingHorizontal: 18,
+            paddingVertical: big ? 16 : 13,
+            gap: 10,
+          },
+          press.style,
+        ]}
       >
         {busy ? (
           <ActivityIndicator color={fg} />
@@ -365,7 +422,7 @@ export function ActionButton({
             </Text>
           </>
         )}
-      </Pressable>
+      </AnimatedPressable>
       {result ? (
         result.ok ? (
           <View style={appStyles.row}>

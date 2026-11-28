@@ -8,11 +8,63 @@ import { useMemo, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { Banner, Card, Kicker, Loading, ProgressBar, SectionTitle, Segmented, VerdictBadge } from '@/components/sift-ui'
 import { appStyles, colors, fonts, verdictColor } from '@/constants/app-styles'
-import { api, type FeedItem, type FeedList, type Replica } from '@/lib/api'
+import { api, type FeedItem, type FeedList } from '@/lib/api'
 import { clock, pct, pct100, short, usd } from '@/lib/format'
 import { useSettings } from '@/providers/settings-provider'
 
 type View_ = 'memes' | 'verified'
+
+/** Réplique du monde de démo, telle que `GET /world` la renvoie (services/agent). */
+type WorldReplica = {
+  symbol?: string
+  devnetMint: string
+  market?: string
+  priceUsd?: number
+  staged?: boolean
+  mintAuthorityActive?: boolean
+  freezeAuthorityActive?: boolean
+  description?: string
+  createdAt?: number
+}
+
+/**
+ * Le serveur web expose le monde courant (`GET /world` → 4 marchés avec leur `priceUsd`).
+ * Le serveur de risque seul ne l'a pas : on retombe alors sur le registre `/replicas`.
+ */
+async function fetchWorldReplicas(apiUrl: string): Promise<WorldReplica[]> {
+  try {
+    const res = await fetch(`${apiUrl}/world`, { headers: { accept: 'application/json' } })
+    if (res.ok) {
+      const body = (await res.json()) as { replicas?: WorldReplica[] }
+      if (Array.isArray(body.replicas) && body.replicas.length > 0) return body.replicas
+    }
+  } catch {
+    // `/world` absent (serveur de risque seul) ou réseau : on essaie le registre historique.
+  }
+  const replicas = await api.replicas(apiUrl)
+  return replicas.map((r) => ({
+    symbol: r.symbol,
+    devnetMint: r.devnetMint,
+    market: r.market,
+    staged: r.staged,
+    description: r.description,
+    createdAt: r.createdAt,
+  }))
+}
+
+/** Prix unitaire du coin répliqué : assez de chiffres pour les micro-capitalisations ($0.001004), jamais « $0 ». */
+function priceUsd(v: number | null | undefined) {
+  if (v === null || v === undefined || !Number.isFinite(v) || v <= 0) return 'n/a'
+  if (v >= 1) return usd(v)
+  if (v >= 0.01) return `$${Number(v.toPrecision(3))}`
+  if (v >= 1e-6) return `$${Number(v.toPrecision(4))}`
+  return `$${v.toExponential(2)}`
+}
+
+/** Bloc gris arrondi : remplace un chiffre pendant que la requête /token charge (jamais de « $0 »). */
+function Skeleton({ width, height = 10 }: { width: number; height?: number }) {
+  return <View style={{ backgroundColor: colors.pillDark, borderRadius: height / 2, height, width }} />
+}
 
 export default function TrendingScreen() {
   const { apiUrl, loaded } = useSettings()
@@ -36,8 +88,8 @@ export default function TrendingScreen() {
   const recentCounts = recent.data?.counts
 
   const replicas = useQuery({
-    queryKey: ['replicas', apiUrl],
-    queryFn: () => api.replicas(apiUrl),
+    queryKey: ['world-replicas', apiUrl],
+    queryFn: () => fetchWorldReplicas(apiUrl),
     enabled: loaded,
     staleTime: 60_000,
   })
@@ -53,9 +105,15 @@ export default function TrendingScreen() {
   }, [feed.data])
 
   const demoList = useMemo(() => {
-    const all = replicas.data ?? []
-    // Garde les 4 plus récentes répliques (le monde courant déployé sur Manifest).
-    return [...all].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)).slice(0, 4)
+    // Dédoublonne par mint (le registre historique contient plusieurs mondes) puis garde
+    // les 4 répliques les plus récentes : le monde courant déployé sur Manifest.
+    const byMint = new Map<string, WorldReplica>()
+    for (const r of replicas.data ?? []) {
+      if (!r?.devnetMint) continue
+      const prev = byMint.get(r.devnetMint)
+      if (!prev || (r.createdAt ?? 0) > (prev.createdAt ?? 0)) byMint.set(r.devnetMint, r)
+    }
+    return [...byMint.values()].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)).slice(0, 4)
   }, [replicas.data])
 
   const counts = feed.data?.counts
@@ -143,37 +201,38 @@ export default function TrendingScreen() {
       {tab === 'memes' && feed.data ? (
         <>
           {hiddenCount > 0 ? (
-            <Pressable onPress={() => setShowHidden((s) => !s)}>
-              <Card style={{ backgroundColor: '#1E1113', borderColor: colors.red + '88' }}>
-                <View style={appStyles.between}>
-                  <View style={appStyles.row}>
-                    <View
-                      style={{
-                        alignItems: 'center',
-                        backgroundColor: colors.red,
-                        borderRadius: 12,
-                        height: 24,
-                        justifyContent: 'center',
-                        paddingHorizontal: 8,
-                      }}
-                    >
-                      <Text style={{ color: '#fff', fontSize: 11, fontFamily: 'Archivo_500Medium' }}>
-                        {hiddenCount} HIDDEN
-                      </Text>
-                    </View>
-                    <Text style={{ color: colors.red, fontSize: 14, fontFamily: 'Archivo_500Medium' }}>
-                      Refused by the guard
+            <Card
+              onPress={() => setShowHidden((s) => !s)}
+              style={{ backgroundColor: '#1E1113', borderColor: colors.red + '88' }}
+            >
+              <View style={appStyles.between}>
+                <View style={appStyles.row}>
+                  <View
+                    style={{
+                      alignItems: 'center',
+                      backgroundColor: colors.red,
+                      borderRadius: 12,
+                      height: 24,
+                      justifyContent: 'center',
+                      paddingHorizontal: 8,
+                    }}
+                  >
+                    <Text style={{ color: '#fff', fontSize: 11, fontFamily: 'Archivo_500Medium' }}>
+                      {hiddenCount} HIDDEN
                     </Text>
                   </View>
-                  <Text style={{ color: colors.text, fontSize: 12, fontFamily: 'Archivo_500Medium' }}>
-                    {showHidden ? 'Hide ↑' : 'Inspect →'}
+                  <Text style={{ color: colors.red, fontSize: 14, fontFamily: 'Archivo_500Medium' }}>
+                    Refused by the guard
                   </Text>
                 </View>
-                <Text style={appStyles.muted}>
-                  Bot volume, concentrated holders, active mint/freeze authority, or a creator who rugged before.
+                <Text style={{ color: colors.text, fontSize: 12, fontFamily: 'Archivo_500Medium' }}>
+                  {showHidden ? 'Hide ↑' : 'Inspect →'}
                 </Text>
-              </Card>
-            </Pressable>
+              </View>
+              <Text style={appStyles.muted}>
+                Bot volume, concentrated holders, active mint/freeze authority, or a creator who rugged before.
+              </Text>
+            </Card>
           ) : null}
           {showHidden ? hidden.map((i, idx) => <WatchlistRow key={i.mint} item={i} index={idx + 1} />) : null}
           {visible.map((i, idx) => (
@@ -201,8 +260,9 @@ export default function TrendingScreen() {
 
 /**
  * Carte carrée 178×166 calquée sur le Figma Stocks.ai Frame 1:151 ("Portfolio AAPL / TSLA").
+ * Le prix vient de `GET /world` (monde courant), le verdict de `GET /token/:devnetMint` (attestation live).
  */
-function ReplicaSquareCard({ replica }: { replica: Replica }) {
+function ReplicaSquareCard({ replica }: { replica: WorldReplica }) {
   const router = useRouter()
   const { apiUrl } = useSettings()
   const q = useQuery({
@@ -211,9 +271,12 @@ function ReplicaSquareCard({ replica }: { replica: Replica }) {
     staleTime: 45_000,
   })
   const t = q.data
-  const v = t?.verdict ?? (replica.staged ? 2 : 0)
-  const c = verdictColor(v)
+  // Pendant le chargement on n'invente ni verdict ni chiffre : des blocs gris, puis la vraie donnée.
+  const loading = q.isPending
+  // Verdict uniquement depuis l'attestation live : en cas d'erreur on affiche « Unknown », jamais un vert inventé.
+  const c = t ? verdictColor(t.verdict) : colors.muted
   const organic = t?.numbers.organicShare1h ?? 0
+  const price = priceUsd(replica.priceUsd)
 
   return (
     <Pressable
@@ -257,7 +320,7 @@ function ReplicaSquareCard({ replica }: { replica: Replica }) {
             {replica.symbol || short(replica.devnetMint, 4)}
           </Text>
           <Text style={{ color: replica.staged ? c : colors.muted, fontSize: 10.5 }} numberOfLines={1}>
-            {replica.staged ? 'STAGED TRAP' : 'Manifest Replica'}
+            {replica.staged ? 'STAGED' : 'Manifest Replica'}
           </Text>
         </View>
       </View>
@@ -273,24 +336,38 @@ function ReplicaSquareCard({ replica }: { replica: Replica }) {
             overflow: 'hidden',
           }}
         >
-          <View
-            style={{
-              backgroundColor: c,
-              width: `${Math.max(1.5, Math.min(100, organic * 100))}%`,
-            }}
-          />
+          {loading ? null : (
+            <View
+              style={{
+                backgroundColor: c,
+                width: `${Math.max(1.5, Math.min(100, organic * 100))}%`,
+              }}
+            />
+          )}
         </View>
-        <Text style={{ color: colors.muted, fontSize: 10.5 }} numberOfLines={1}>
-          {t ? `${pct(organic)} human · top10 ${pct100(t.numbers.top10Pct)}` : 'Reading on-chain…'}
-        </Text>
+        {loading ? (
+          <Skeleton width={104} height={9} />
+        ) : (
+          <Text style={{ color: colors.muted, fontSize: 10.5 }} numberOfLines={1}>
+            {t ? `${pct(organic)} human · top10 ${pct100(t.numbers.top10Pct)}` : 'Verdict unavailable'}
+          </Text>
+        )}
       </View>
 
-      {/* Bottom: Price left + Verdict pill right */}
+      {/* Bottom: prix réel du coin répliqué + verdict live */}
       <View style={appStyles.between}>
-        <Text style={{ color: colors.white, fontFamily: 'monospace', fontSize: 13.5 }}>
-          {t ? usd(t.numbers.volume1h) : 'devnet'}
-        </Text>
-        <VerdictBadge verdict={v} compact />
+        {replica.priceUsd === undefined || replica.priceUsd === null ? (
+          <Skeleton width={64} height={13} />
+        ) : (
+          <Text style={{ color: colors.white, fontFamily: 'monospace', fontSize: 13.5 }} numberOfLines={1}>
+            {price}
+          </Text>
+        )}
+        {loading ? (
+          <View style={{ backgroundColor: colors.pillDark, borderRadius: 999, height: 18, width: 62 }} />
+        ) : (
+          <VerdictBadge verdict={t?.verdict} compact />
+        )}
       </View>
     </Pressable>
   )

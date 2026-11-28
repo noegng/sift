@@ -4,6 +4,7 @@ import { NetworkProvider } from '@/features/network/network-provider'
 import { MobileWalletProvider } from '@wallet-ui/react-native-web3js'
 import { useNetwork } from '@/features/network/use-network'
 import { SettingsProvider } from '@/providers/settings-provider'
+import { SandboxProvider } from '@/providers/sandbox-provider'
 import { JournalProvider } from '@/providers/journal-provider'
 import { AppConfig } from '@/constants/app-config'
 
@@ -14,11 +15,13 @@ export function AppProviders({ children }: PropsWithChildren) {
   return (
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
-        <NetworkProvider>
-          <SolanaNetworkProvider>
-            <JournalProvider>{children}</JournalProvider>
-          </SolanaNetworkProvider>
-        </NetworkProvider>
+        <SandboxProvider>
+          <NetworkProvider>
+            <SolanaNetworkProvider>
+              <JournalProvider>{children}</JournalProvider>
+            </SolanaNetworkProvider>
+          </NetworkProvider>
+        </SandboxProvider>
       </SettingsProvider>
     </QueryClientProvider>
   )

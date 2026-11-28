@@ -20,21 +20,40 @@ import {
 import { useJournal } from '@/providers/journal-provider'
 import { accountKey } from '@/lib/account-key'
 import { useSettings } from '@/providers/settings-provider'
+import { useSandbox } from '@/providers/sandbox-provider'
+import { OwnerKind, canSignWith } from '@/lib/signer'
+
+export function useOwnerKind(): OwnerKind {
+  const { account } = useMobileWallet()
+  const { keypair } = useSandbox()
+  const { demoOwner } = useSettings()
+  if (accountKey(account)) return 'mwa'
+  if (keypair) return 'sandbox'
+  if (demoOwner && isPubkey(demoOwner)) return 'readonly'
+  return 'readonly'
+}
 
 export function useOwner(): PublicKey | null {
   const { account } = useMobileWallet()
+  const { keypair } = useSandbox()
   const { demoOwner } = useSettings()
   const walletKey = accountKey(account)
   if (walletKey) return walletKey
+  if (keypair) return keypair.publicKey
   if (demoOwner && isPubkey(demoOwner)) return new PublicKey(demoOwner.trim())
   return null
 }
 
-/** Vrai quand l'utilisateur inspecte le coffre de démo sans wallet MWA connecté. */
+/** Vrai quand l'utilisateur inspecte le coffre de démo sans pouvoir signer (ni MWA ni bac à sable). */
 export function useIsDemoOwner(): boolean {
-  const { account } = useMobileWallet()
-  const { demoOwner } = useSettings()
-  return !accountKey(account) && !!demoOwner && isPubkey(demoOwner)
+  const owner = useOwner()
+  const kind = useOwnerKind()
+  return kind === 'readonly' && !!owner
+}
+
+/** Le propriétaire peut-il signer (wallet MWA ou clé de bac à sable) ? */
+export function useCanSign(): boolean {
+  return canSignWith(useOwnerKind())
 }
 
 export function useVault() {
@@ -83,7 +102,9 @@ export interface InitParams {
 export function useGuardActions() {
   const { connection, signTransaction } = useMobileWallet()
   const owner = useOwner()
+  const kind = useOwnerKind()
   const isDemo = useIsDemoOwner()
+  const { keypair } = useSandbox()
   const qc = useQueryClient()
   const { market: marketSetting, apiUrl } = useSettings()
   const { events } = useJournal()
@@ -93,12 +114,17 @@ export function useGuardActions() {
       if (!owner) throw new Error('Connect a wallet first')
       if (isDemo) {
         throw new Error(
-          'Demo vault is read-only for owner signatures (KILL / Approve require the owner private key via MWA on Android/Seeker). Use "Try the agent" to run real on-chain agent scenarios.',
+          'This vault is read-only for owner signatures: start your own sandbox vault (1 min) to sign KILL / Approve.',
         )
       }
       // Le wallet signe seulement ; l'app envoie elle-même (plusieurs essais) : plus fiable que la soumission par le
       // wallet sur le RPC public du devnet, qui limite le débit (vu en test : -4 « transactions not submitted »).
       const sig = await sendWithWallet(connection, owner, ixs, async (tx) => {
+        if (kind === 'sandbox' && keypair) {
+          tx.sign([keypair])
+          const raw = tx.serialize()
+          return withNetworkRetry(() => connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 5 }))
+        }
         const signed = await signTransaction(tx)
         const raw = signed.serialize()
         return withNetworkRetry(() => connection.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 5 }))
@@ -107,7 +133,7 @@ export function useGuardActions() {
       await qc.invalidateQueries({ queryKey: ['requests'] })
       return sig
     },
-    [connection, isDemo, owner, qc, signTransaction],
+    [connection, isDemo, keypair, kind, owner, qc, signTransaction],
   )
 
   /** Marchés candidats pour le KILL : réglage, /health, puis marchés des derniers mints du journal. */

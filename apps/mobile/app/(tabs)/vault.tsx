@@ -1,7 +1,8 @@
 // Écran « Vault » : Inspiré de Stocks.ai (Écran 1 Onboarding + Écran 2 Hero Portfolio Value) & Sooth Blueprint.
 // Chiffre géant centré avec décimales grisées, 2 gros boutons Pill côte à côte, grille 2×2 Blueprint.
 import { useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import * as WebBrowser from 'expo-web-browser'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import {
   ActionButton,
   Banner,
@@ -17,11 +18,12 @@ import {
 } from '@/components/sift-ui'
 import { WalletCard } from '@/components/wallet-card'
 import { TryAgentCard } from '@/components/try-agent'
-import { AppConfig, explorerAddress } from '@/constants/app-config'
+import { AppConfig, explorerAddress, explorerTx } from '@/constants/app-config'
 import { appStyles, colors } from '@/constants/app-styles'
-import { useGuardActions, useHealth, useOwner, useVault } from '@/hooks/use-guard'
+import { useCanSign, useGuardActions, useHealth, useOwner, useOwnerKind, useVault } from '@/hooks/use-guard'
 import { atoms, clock, price, short, toAtoms } from '@/lib/format'
 import { configPda, vaultPda } from '@/lib/guard'
+import { useJournal } from '@/providers/journal-provider'
 import { useSettings } from '@/providers/settings-provider'
 
 /** « USDC » de devnet utilisé comme quote sur les marchés Manifest de démo. */
@@ -63,8 +65,76 @@ export default function VaultScreen() {
 }
 
 /**
- * Écran 1 du Figma Stocks.ai (Frame 1:20065) adapté à l'état "Wallet non connecté" :
- * aperçu des cartes de protection en haut, grand titre éditorial, et bouton Pill blanc Connect Wallet.
+ * Deux tuiles réelles : le dernier achat et le dernier refus du journal on-chain (aucune chaîne écrite en dur).
+ * Toucher une tuile ouvre la transaction dans l'explorateur.
+ */
+function LiveDecisionTiles() {
+  const { events } = useJournal()
+  const buy = events.find((e) => e.kind === 'buy')
+  const refused = events.find((e) => e.kind === 'refused')
+  const code = refused ? /\((\w+)\)/.exec(refused.message ?? '')?.[1] : undefined
+  const tile = (item: typeof buy, tone: 'green' | 'red', title: string, value: string, sub: string) => {
+    if (!item) {
+      return (
+        <View
+          style={{
+            backgroundColor: colors.cardAlt,
+            borderColor: colors.border,
+            borderRadius: 14,
+            borderWidth: 1,
+            flex: 1,
+            gap: 5,
+            padding: 12,
+          }}
+        >
+          <Text style={{ color: colors.muted, fontFamily: 'monospace', fontSize: 10 }}>{title}</Text>
+          <Text style={{ color: colors.white, fontSize: 15, fontWeight: '600' }}>No decision yet</Text>
+          <Text style={{ color: colors.muted, fontSize: 11 }}>Run the agent below</Text>
+        </View>
+      )
+    }
+    const c = tone === 'green' ? colors.green : colors.red
+    const body = (
+      <View
+        style={{
+          backgroundColor: tone === 'green' ? '#142217' : '#251214',
+          borderColor: c + '66',
+          borderRadius: 14,
+          borderWidth: 1,
+          flex: 1,
+          gap: 5,
+          padding: 12,
+        }}
+      >
+        <Text style={{ color: c, fontFamily: 'monospace', fontSize: 10 }} numberOfLines={1}>
+          {title} · {short(item.mint, 4)}
+        </Text>
+        <Text style={{ color: colors.white, fontSize: 16, fontWeight: '600' }}>{value}</Text>
+        <Text style={{ color: colors.muted, fontSize: 11 }} numberOfLines={1}>
+          {sub}
+        </Text>
+      </View>
+    )
+    return item.signature ? (
+      <Pressable style={{ flex: 1 }} onPress={() => void WebBrowser.openBrowserAsync(explorerTx(item.signature!))}>
+        {body}
+      </Pressable>
+    ) : (
+      body
+    )
+  }
+
+  return (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
+      {tile(buy, 'green', '✓ BOUGHT', buy?.size ? `${buy.size}` : 'Bought', 'Filled on Manifest')}
+      {tile(refused, 'red', '✕ REFUSED', 'Refused', code ?? 'on-chain refusal')}
+    </View>
+  )
+}
+
+/**
+ * Écran 1 du Figma Stocks.ai (Frame 1:20065) adapté à l'état « aucun coffre » :
+ * aperçu des décisions réelles, grand titre éditorial, puis les trois entrées (bac à sable / démo / MWA).
  */
 function OnboardingHero() {
   return (
@@ -81,39 +151,7 @@ function OnboardingHero() {
         }}
       >
         <Kicker>00 · SOVEREIGN AGENT CUSTODY ON SOLANA</Kicker>
-        {/* Aperçu incliné inspiré de Frame 1:20072 */}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View
-            style={{
-              backgroundColor: '#142217',
-              borderColor: colors.green + '66',
-              borderRadius: 14,
-              borderWidth: 1,
-              flex: 1,
-              gap: 6,
-              padding: 12,
-            }}
-          >
-            <Text style={{ color: colors.green, fontFamily: 'monospace', fontSize: 10 }}>✓ DCTY · GREEN</Text>
-            <Text style={{ color: colors.white, fontSize: 17, fontFamily: 'Archivo_500Medium' }}>Bought $10</Text>
-            <Text style={{ color: colors.muted, fontSize: 11 }}>Filled IOC on Manifest</Text>
-          </View>
-          <View
-            style={{
-              backgroundColor: '#251214',
-              borderColor: colors.red + '77',
-              borderRadius: 14,
-              borderWidth: 1,
-              flex: 1,
-              gap: 6,
-              padding: 12,
-            }}
-          >
-            <Text style={{ color: colors.red, fontFamily: 'monospace', fontSize: 10 }}>✕ LMAO · STAGED TRAP</Text>
-            <Text style={{ color: colors.white, fontSize: 17, fontFamily: 'Archivo_500Medium' }}>Refused</Text>
-            <Text style={{ color: colors.muted, fontSize: 11 }}>MintAuthorityActive</Text>
-          </View>
-        </View>
+        <LiveDecisionTiles />
 
         <Text
           style={{
@@ -142,6 +180,8 @@ function OnboardingHero() {
 function VaultHeroPanel({ killed, onToggleTry }: { killed: boolean; onToggleTry: () => void }) {
   const { data: c } = useVault()
   const { kill, unkill } = useGuardActions()
+  const canSign = useCanSign()
+  const kind = useOwnerKind()
   if (!c) return null
 
   const dailyUsd = Number(c.dailyBudget) / 10 ** QUOTE_DECIMALS
@@ -163,9 +203,32 @@ function VaultHeroPanel({ killed, onToggleTry }: { killed: boolean; onToggleTry:
         paddingVertical: 22,
       }}
     >
-      <Text style={{ color: colors.muted, fontSize: 15, fontFamily: 'Archivo_400Regular' }}>
-        Daily Mandate Remaining
-      </Text>
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
+        <Text style={{ color: colors.muted, fontSize: 15, fontFamily: 'Archivo_400Regular' }}>
+          Daily Mandate Remaining
+        </Text>
+        {kind !== 'mwa' ? (
+          <View
+            style={{
+              backgroundColor: kind === 'sandbox' ? '#FFD84A' : colors.cardAlt,
+              borderRadius: 4,
+              paddingHorizontal: 6,
+              paddingVertical: 2,
+            }}
+          >
+            <Text
+              style={{
+                color: kind === 'sandbox' ? '#0D0D0D' : colors.muted,
+                fontFamily: 'monospace',
+                fontSize: 9.5,
+                fontWeight: '800',
+              }}
+            >
+              {kind === 'sandbox' ? 'SANDBOX' : 'READ ONLY'}
+            </Text>
+          </View>
+        ) : null}
+      </View>
       <SplitAmount amount={remainingUsd} size={48} suffix={`/ $${dailyUsd.toFixed(0)}`} center />
 
       <View
@@ -209,12 +272,17 @@ function VaultHeroPanel({ killed, onToggleTry }: { killed: boolean; onToggleTry:
         </View>
         <View style={{ flex: 1 }}>
           {killed ? (
-            <ActionButton title="Unkill" tone="accent" iconGlyph="✓" onPress={unkill} />
+            <ActionButton title="Unkill" tone="accent" iconGlyph="✓" disabled={!canSign} onPress={unkill} />
           ) : (
-            <ActionButton title="KILL Agent" tone="red" iconGlyph="✕" onPress={kill} />
+            <ActionButton title="KILL Agent" tone="red" iconGlyph="✕" disabled={!canSign} onPress={kill} />
           )}
         </View>
       </View>
+      {!canSign ? (
+        <Text style={[appStyles.muted, { textAlign: 'center' }]}>
+          Owner actions are off: this demo vault is read-only. Start a sandbox vault to sign KILL yourself.
+        </Text>
+      ) : null}
     </View>
   )
 }
@@ -414,7 +482,22 @@ function CreateVault() {
 
 function SettingsWrapper() {
   const s = useSettings()
-  return <SettingsCard key={`${s.loaded}|${s.apiUrl}|${s.market}`} />
+  const [open, setOpen] = useState(false)
+  if (s.loaded && s.apiUrl === AppConfig.defaultApiUrl && !s.market) {
+    // Rien à régler : le serveur par défaut est celui qui sert l'app. On garde la porte entrouverte pour les curieux.
+    return (
+      <Pressable onPress={() => setOpen((o) => !o)} style={{ paddingVertical: 10 }}>
+        <Text style={appStyles.muted}>{open ? '▾ Advanced' : '▸ Advanced (server URL, KILL market)'}</Text>
+        {open ? <SettingsCard key={`${s.loaded}|${s.apiUrl}|${s.market}`} /> : null}
+      </Pressable>
+    )
+  }
+  return (
+    <>
+      <Text style={appStyles.muted}>▾ Advanced</Text>
+      <SettingsCard key={`${s.loaded}|${s.apiUrl}|${s.market}`} />
+    </>
+  )
 }
 
 function SettingsCard() {

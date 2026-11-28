@@ -60,9 +60,13 @@ export function JournalProvider({ children }: PropsWithChildren) {
       if (seen.current) {
         const fresh = sorted.filter((e) => !seen.current!.has(eventKey(e)))
         const refused = fresh.find((e) => e.kind === 'refused')
+        const bought = fresh.find((e) => e.kind === 'buy')
         if (refused) {
           setAlert(refused)
           buzz()
+        } else if (bought) {
+          // Achat : retour léger, on ne confond pas avec un refus.
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
         }
       }
       seen.current = new Set(sorted.map(eventKey))
