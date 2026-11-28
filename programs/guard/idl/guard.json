@@ -1,0 +1,1401 @@
+{
+  "address": "6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m",
+  "metadata": {
+    "name": "guard",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "approve_buy",
+      "docs": [
+        "Pouce du propriétaire sur une demande ambre : revérifie tout, exécute l'ordre, ferme la demande."
+      ],
+      "discriminator": [
+        219,
+        79,
+        87,
+        30,
+        229,
+        174,
+        203,
+        209
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.owner",
+                "account": "Config"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "request",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config"
+              },
+              {
+                "kind": "account",
+                "path": "request.mint",
+                "account": "BuyRequest"
+              },
+              {
+                "kind": "account",
+                "path": "request.nonce",
+                "account": "BuyRequest"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "manifest_program",
+          "address": "MNFSTqtC93rEfYHB6hF82sKdZpUDFWkViLByLd1k1Ms"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "buy",
+      "docs": [
+        "Achat vert (ou ambre co-signé) : attestation + contrôles on-chain, puis CPI Manifest."
+      ],
+      "discriminator": [
+        102,
+        6,
+        61,
+        18,
+        1,
+        218,
+        235,
+        234
+      ],
+      "accounts": [
+        {
+          "name": "bot",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.owner",
+                "account": "Config"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "manifest_program",
+          "address": "MNFSTqtC93rEfYHB6hF82sKdZpUDFWkViLByLd1k1Ms"
+        },
+        {
+          "name": "approver",
+          "docs": [
+            "Signature du propriétaire, exigée seulement pour un verdict ambre."
+          ],
+          "signer": true,
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "base_atoms",
+          "type": "u64"
+        },
+        {
+          "name": "price_mantissa",
+          "type": "u32"
+        },
+        {
+          "name": "price_exponent",
+          "type": "i8"
+        }
+      ]
+    },
+    {
+      "name": "cancel_buy",
+      "docs": [
+        "Le propriétaire annule une demande ambre ; le loyer retourne au propriétaire (`close`)."
+      ],
+      "discriminator": [
+        238,
+        76,
+        36,
+        218,
+        132,
+        177,
+        224,
+        233
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "request",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config"
+              },
+              {
+                "kind": "account",
+                "path": "request.mint",
+                "account": "BuyRequest"
+              },
+              {
+                "kind": "account",
+                "path": "request.nonce",
+                "account": "BuyRequest"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "forward",
+      "docs": [
+        "Le propriétaire fait passer une instruction Manifest brute signée par le coffre (siège, dépôt, retrait)."
+      ],
+      "discriminator": [
+        45,
+        165,
+        201,
+        116,
+        206,
+        225,
+        241,
+        18
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "data",
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "name": "fund",
+      "docs": [
+        "Alimentation sans permission : n'importe qui peut faire réserver un siège au coffre, ou faire déposer",
+        "au coffre SES PROPRES tokens sur un marché Manifest. Seules ClaimSeat et Deposit passent : le coffre",
+        "signe, donc seul un compte de tokens dont il est l'autorité peut être débité, et les fonds arrivent",
+        "sur le siège du coffre. Placer un ordre ou retirer reste impossible ici (`buy` / `sell` / `forward`).",
+        "Le téléphone n'a donc à signer que la création du coffre, les approbations et le kill."
+      ],
+      "discriminator": [
+        218,
+        188,
+        111,
+        221,
+        152,
+        113,
+        174,
+        7
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "signer": true
+        },
+        {
+          "name": "config"
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.owner",
+                "account": "Config"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "data",
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "name": "init",
+      "docs": [
+        "Crée le coffre et fixe les limites signées par le propriétaire.",
+        "`daily_budget` est en atomes de quote (l'unité dans laquelle l'agent paie sur Manifest)."
+      ],
+      "discriminator": [
+        220,
+        59,
+        207,
+        236,
+        108,
+        250,
+        47,
+        100
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  102,
+                  103
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "bot",
+          "type": "pubkey"
+        },
+        {
+          "name": "oracle",
+          "type": "pubkey"
+        },
+        {
+          "name": "collar_bps",
+          "type": "u16"
+        },
+        {
+          "name": "max_base_atoms",
+          "type": "u64"
+        },
+        {
+          "name": "daily_budget",
+          "type": "u64"
+        },
+        {
+          "name": "ref_mantissa",
+          "type": "u32"
+        },
+        {
+          "name": "ref_exponent",
+          "type": "i8"
+        },
+        {
+          "name": "max_quote_per_trade",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "kill",
+      "docs": [
+        "Kill switch, signé par le propriétaire (le téléphone) : bloque l'agent et annule les ordres donnés."
+      ],
+      "discriminator": [
+        46,
+        229,
+        132,
+        89,
+        87,
+        194,
+        20,
+        217
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "manifest_program",
+          "address": "MNFSTqtC93rEfYHB6hF82sKdZpUDFWkViLByLd1k1Ms"
+        }
+      ],
+      "args": [
+        {
+          "name": "order_seq_numbers",
+          "type": {
+            "vec": "u64"
+          }
+        }
+      ]
+    },
+    {
+      "name": "request_buy",
+      "docs": [
+        "Demande d'achat ambre : l'agent stocke une attestation ambre vérifiée, le propriétaire tranchera."
+      ],
+      "discriminator": [
+        193,
+        121,
+        33,
+        50,
+        5,
+        139,
+        217,
+        133
+      ],
+      "accounts": [
+        {
+          "name": "bot",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true
+        },
+        {
+          "name": "request",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  113
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config"
+              },
+              {
+                "kind": "account",
+                "path": "mint"
+              },
+              {
+                "kind": "account",
+                "path": "config.request_nonce",
+                "account": "Config"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market"
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "base_atoms",
+          "type": "u64"
+        },
+        {
+          "name": "price_mantissa",
+          "type": "u32"
+        },
+        {
+          "name": "price_exponent",
+          "type": "i8"
+        }
+      ]
+    },
+    {
+      "name": "sell",
+      "docs": [
+        "Vente : jamais bloquée par le verdict (on doit pouvoir sortir) ; kill, taille et bande s'appliquent.",
+        "Bande autour du prix attesté s'il y en a un, sinon autour de la référence fixée par le propriétaire."
+      ],
+      "discriminator": [
+        51,
+        230,
+        133,
+        164,
+        1,
+        127,
+        131,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "bot",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "config.owner",
+                "account": "Config"
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "instructions",
+          "address": "Sysvar1nstructions1111111111111111111111111"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "manifest_program",
+          "address": "MNFSTqtC93rEfYHB6hF82sKdZpUDFWkViLByLd1k1Ms"
+        },
+        {
+          "name": "approver",
+          "docs": [
+            "Signature du propriétaire, exigée seulement pour un verdict ambre."
+          ],
+          "signer": true,
+          "optional": true
+        }
+      ],
+      "args": [
+        {
+          "name": "base_atoms",
+          "type": "u64"
+        },
+        {
+          "name": "price_mantissa",
+          "type": "u32"
+        },
+        {
+          "name": "price_exponent",
+          "type": "i8"
+        }
+      ]
+    },
+    {
+      "name": "set_oracle",
+      "docs": [
+        "Changement de clé de l'oracle, propriétaire seul (correctif si la clé est volée)."
+      ],
+      "discriminator": [
+        186,
+        128,
+        81,
+        104,
+        74,
+        79,
+        18,
+        224
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "oracle",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
+      "name": "unkill",
+      "docs": [
+        "Levée du kill, propriétaire seul : l'agent peut de nouveau trader."
+      ],
+      "discriminator": [
+        45,
+        90,
+        54,
+        93,
+        174,
+        13,
+        157,
+        221
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "config",
+          "writable": true
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "BuyRequest",
+      "discriminator": [
+        175,
+        29,
+        113,
+        183,
+        180,
+        108,
+        205,
+        201
+      ]
+    },
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "Buy",
+      "discriminator": [
+        104,
+        229,
+        167,
+        8,
+        240,
+        133,
+        178,
+        57
+      ]
+    },
+    {
+      "name": "BuyApproved",
+      "discriminator": [
+        237,
+        198,
+        224,
+        87,
+        171,
+        32,
+        215,
+        52
+      ]
+    },
+    {
+      "name": "BuyCancelled",
+      "discriminator": [
+        37,
+        183,
+        219,
+        178,
+        87,
+        185,
+        146,
+        94
+      ]
+    },
+    {
+      "name": "BuyRequested",
+      "discriminator": [
+        184,
+        52,
+        186,
+        219,
+        92,
+        236,
+        218,
+        225
+      ]
+    },
+    {
+      "name": "KillSwitch",
+      "discriminator": [
+        204,
+        95,
+        101,
+        108,
+        115,
+        19,
+        143,
+        77
+      ]
+    },
+    {
+      "name": "OracleChanged",
+      "discriminator": [
+        151,
+        212,
+        213,
+        104,
+        49,
+        131,
+        55,
+        23
+      ]
+    },
+    {
+      "name": "Sell",
+      "discriminator": [
+        208,
+        253,
+        142,
+        56,
+        83,
+        4,
+        87,
+        225
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Killed",
+      "msg": "kill switch is active"
+    },
+    {
+      "code": 6001,
+      "name": "TooBig",
+      "msg": "order size is above the per-trade cap"
+    },
+    {
+      "code": 6002,
+      "name": "BadExponent",
+      "msg": "price exponent differs from the reference price"
+    },
+    {
+      "code": 6003,
+      "name": "OutsideCollar",
+      "msg": "price is outside the price collar"
+    },
+    {
+      "code": 6004,
+      "name": "NoAttestation",
+      "msg": "no risk attestation before the buy"
+    },
+    {
+      "code": 6005,
+      "name": "BadAttestation",
+      "msg": "attestation is malformed or points at another instruction"
+    },
+    {
+      "code": 6006,
+      "name": "WrongOracle",
+      "msg": "attestation was signed by a key that is not the configured oracle"
+    },
+    {
+      "code": 6007,
+      "name": "AttestationMintMismatch",
+      "msg": "attestation is for another mint"
+    },
+    {
+      "code": 6008,
+      "name": "AttestationExpired",
+      "msg": "attestation has expired"
+    },
+    {
+      "code": 6009,
+      "name": "TokenFlagged",
+      "msg": "mint is flagged (red verdict): buying is forbidden"
+    },
+    {
+      "code": 6010,
+      "name": "NeedsOwnerApproval",
+      "msg": "amber verdict: the owner must sign the buy"
+    },
+    {
+      "code": 6011,
+      "name": "MintAuthorityActive",
+      "msg": "the mint authority is still active"
+    },
+    {
+      "code": 6012,
+      "name": "FreezeAuthorityActive",
+      "msg": "the freeze authority is still active"
+    },
+    {
+      "code": 6013,
+      "name": "NotATokenMint",
+      "msg": "account is not an SPL Token or Token-2022 mint"
+    },
+    {
+      "code": 6014,
+      "name": "MintMarketMismatch",
+      "msg": "mint is not the base mint of this market"
+    },
+    {
+      "code": 6015,
+      "name": "NotAManifestMarket",
+      "msg": "account is not a Manifest market"
+    },
+    {
+      "code": 6016,
+      "name": "AttestationConfigMismatch",
+      "msg": "attestation was issued for another vault"
+    },
+    {
+      "code": 6017,
+      "name": "DailyBudgetExceeded",
+      "msg": "daily budget exceeded"
+    },
+    {
+      "code": 6018,
+      "name": "NotAmberVerdict",
+      "msg": "only an amber verdict can become a buy request"
+    },
+    {
+      "code": 6019,
+      "name": "PriceOverflow",
+      "msg": "price or budget arithmetic overflowed"
+    },
+    {
+      "code": 6020,
+      "name": "WrongRequestConfig",
+      "msg": "buy request belongs to another config"
+    },
+    {
+      "code": 6021,
+      "name": "BudgetOverflow",
+      "msg": "daily budget accounting overflowed"
+    },
+    {
+      "code": 6022,
+      "name": "NonceOverflow",
+      "msg": "buy request nonce overflowed"
+    },
+    {
+      "code": 6023,
+      "name": "FundOpNotAllowed",
+      "msg": "fund only accepts Manifest ClaimSeat and Deposit"
+    },
+    {
+      "code": 6024,
+      "name": "ApprovalWindowClosed",
+      "msg": "the approval window (10 minutes after the request) is closed"
+    },
+    {
+      "code": 6025,
+      "name": "PermanentDelegate",
+      "msg": "Token-2022 permanent delegate: the creator can take tokens from your wallet"
+    },
+    {
+      "code": 6026,
+      "name": "TransferHook",
+      "msg": "Token-2022 transfer hook: the creator's program can block your sells"
+    },
+    {
+      "code": 6027,
+      "name": "NonTransferable",
+      "msg": "Token-2022 non-transferable token: you could never sell it"
+    },
+    {
+      "code": 6028,
+      "name": "DefaultFrozen",
+      "msg": "Token-2022 accounts are frozen by default"
+    },
+    {
+      "code": 6029,
+      "name": "HighTransferFee",
+      "msg": "Token-2022 transfer fee above 5%"
+    }
+  ],
+  "types": [
+    {
+      "name": "Buy",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "base_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "price_mantissa",
+            "type": "u32"
+          },
+          {
+            "name": "price_exponent",
+            "type": "i8"
+          },
+          {
+            "name": "verdict",
+            "type": "u8"
+          },
+          {
+            "name": "reasons_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "BuyApproved",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "base_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "price_mantissa",
+            "type": "u32"
+          },
+          {
+            "name": "price_exponent",
+            "type": "i8"
+          },
+          {
+            "name": "verdict",
+            "type": "u8"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BuyCancelled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BuyRequest",
+      "docs": [
+        "Demande d'achat ambre en attente du propriétaire."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "config",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "base_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "price_mantissa",
+            "type": "u32"
+          },
+          {
+            "name": "price_exponent",
+            "type": "i8"
+          },
+          {
+            "name": "verdict",
+            "docs": [
+              "Verdict de l'attestation vérifiée au moment de la demande (toujours ambre)."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "reasons_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "BuyRequested",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "base_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "price_mantissa",
+            "type": "u32"
+          },
+          {
+            "name": "price_exponent",
+            "type": "i8"
+          },
+          {
+            "name": "verdict",
+            "type": "u8"
+          },
+          {
+            "name": "reasons_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "docs": [
+              "Le téléphone : seul à tuer, relancer, changer l'oracle et approuver l'ambre."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "bot",
+            "docs": [
+              "L'agent : seul à appeler buy / sell / request_buy."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "oracle",
+            "docs": [
+              "Clé qui signe les attestations de risque."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "collar_bps",
+            "type": "u16"
+          },
+          {
+            "name": "max_base_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "daily_budget",
+            "docs": [
+              "Budget en atomes de quote (USDC de devnet) par jour UTC."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "spent_today",
+            "type": "u64"
+          },
+          {
+            "name": "day_start_ts",
+            "docs": [
+              "Minuit UTC du jour en cours (0 = jamais chargé)."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "ref_mantissa",
+            "type": "u32"
+          },
+          {
+            "name": "ref_exponent",
+            "type": "i8"
+          },
+          {
+            "name": "killed",
+            "type": "bool"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "request_nonce",
+            "docs": [
+              "Compteur des demandes d'achat, pour dériver une adresse unique par demande."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "max_quote_per_trade",
+            "docs": [
+              "Plafond par ordre en atomes de quote (le mandat « 0,5 SOL par coin » est un plafond en valeur)."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "KillSwitch",
+      "docs": [
+        "`kill` et `unkill` partagent le même événement : `killed` dit dans quel état on est."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "killed",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OracleChanged",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "oracle",
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sell",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "base_atoms",
+            "type": "u64"
+          },
+          {
+            "name": "price_mantissa",
+            "type": "u32"
+          },
+          {
+            "name": "price_exponent",
+            "type": "i8"
+          }
+        ]
+      }
+    }
+  ]
+}

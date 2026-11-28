@@ -5,6 +5,7 @@ On Solana, memecoin volume and holder counts are manufactured: bundled supply he
 **Sift lets an agent trade on its own, but the money sits in a Solana program that refuses to buy a flagged token — even if the agent was tricked.** Warnings can be ignored; this check cannot, because the agent never holds the funds.
 
 - **Program (devnet):** [`6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m`](https://explorer.solana.com/address/6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m?cluster=devnet)
+- **IDL:** published on devnet (the explorer decodes every instruction) and in `programs/guard/idl/guard.json`
 - **Live demo:** _link added at deployment_
 - **Video:** _link added after recording_
 
