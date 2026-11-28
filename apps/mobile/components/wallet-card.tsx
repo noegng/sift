@@ -77,14 +77,11 @@ export function WalletCard() {
       <SandboxCard />
       <Card style={{ gap: 12 }}>
         <View style={{ gap: 2 }}>
-          <Kicker>02 · NO FUNDING NEEDED</Kicker>
-          <Text style={appStyles.subtitle}>Or inspect the live demo vault</Text>
+          <Kicker>02 · READ-ONLY</Kicker>
+          <Text style={appStyles.subtitle}>Or inspect the demo vault</Text>
         </View>
-        <Text style={appStyles.muted}>
-          Read the deployed devnet vault on-chain (mandate, limits, pending amber requests) and run real agent
-          scenarios. Owner-only signatures stay disabled: the key belongs to the demo, not to you.
-        </Text>
-        <ActionButton title="Inspect Live Demo Vault" tone="muted" onPress={loadDemoVault} />
+        <Text style={appStyles.muted}>Watch the real vault without signing.</Text>
+        <ActionButton title="Inspect demo vault" tone="muted" onPress={loadDemoVault} />
         {Platform.OS !== 'web' ? (
           <>
             <Text style={appStyles.muted}>
@@ -154,15 +151,9 @@ function ConnectedWallet({
       </View>
       <KV k="Balance (devnet)" v={balance.data !== undefined ? `${lamportsToSol(balance.data)} SOL` : '…'} />
       {kind === 'sandbox' ? (
-        <Text style={appStyles.muted}>
-          This key was generated on this device and never sent to the server. You sign KILL, Approve and Reject
-          yourself.
-        </Text>
+        <Text style={appStyles.muted}>Key generated here. You sign.</Text>
       ) : kind === 'demo' ? (
-        <Text style={appStyles.muted}>
-          Read-only: the demo vault belongs to the project. Owner actions are disabled here; start a sandbox vault to
-          sign them yourself.
-        </Text>
+        <Text style={appStyles.muted}>Read-only demo vault.</Text>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {onStartSandbox ? (

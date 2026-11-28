@@ -95,7 +95,9 @@ export default function JournalScreen() {
                   <Text style={appStyles.muted}>{ago(e.t)}</Text>
                 </View>
               </View>
-              <Text style={[appStyles.text, { lineHeight: 20 }]}>{sentence(e)}</Text>
+              <Text style={[appStyles.text, { lineHeight: 20 }]} numberOfLines={2}>
+                {sentence(e)}
+              </Text>
               {e.kind === 'kill' ? null : (
                 <Checkpoint kind={cp.kind} stopAt={cp.stopAt} running={idx === 0} runKey={eventKey(e)} />
               )}

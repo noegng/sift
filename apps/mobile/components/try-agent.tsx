@@ -123,13 +123,10 @@ export function TryAgentCard() {
   return (
     <Card style={{ gap: 12 }}>
       <View style={{ gap: 2 }}>
-        <Kicker>02 · LIVE DEVNET SCENARIOS · REAL TRANSACTIONS</Kicker>
-        <Text style={appStyles.subtitle}>Test the on-chain guard</Text>
+        <Kicker>02 · SCENARIOS</Kicker>
+        <Text style={appStyles.subtitle}>Test the guard</Text>
       </View>
-      <Text style={appStyles.muted}>
-        Trigger real devnet transactions signed by the agent against the Manifest order book. Even when a prompt
-        injection fools the agent, the Solana program refuses the buy on-chain.
-      </Text>
+      <Text style={appStyles.muted}>Real devnet transactions. The trap is refused on-chain.</Text>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View style={{ flex: 1 }}>
@@ -149,9 +146,7 @@ export function TryAgentCard() {
         </View>
       </View>
 
-      {!isDemo ? (
-        <ActionButton title="Fund my vault and run the demo (~1 min)" tone="muted" onPress={runFullTry} />
-      ) : null}
+      {!isDemo ? <ActionButton title="Fund & run the full demo (~1 min)" tone="muted" onPress={runFullTry} /> : null}
 
       {pending ? (
         <ActionButton

@@ -19,10 +19,10 @@ type StepState = 'idle' | 'run' | 'ok' | 'err'
 type Step = { key: string; label: string; state: StepState; sig?: string | null; detail?: string }
 
 const INITIAL: Step[] = [
-  { key: 'keys', label: 'Devnet key generated in this device', state: 'idle' },
-  { key: 'fund', label: '0.05 devnet SOL received', state: 'idle' },
-  { key: 'vault', label: 'Your vault created and signed by you', state: 'idle' },
-  { key: 'agent', label: 'The agent trades for your vault', state: 'idle' },
+  { key: 'keys', label: 'Key created here', state: 'idle' },
+  { key: 'fund', label: '0.05 SOL received', state: 'idle' },
+  { key: 'vault', label: 'Your vault created', state: 'idle' },
+  { key: 'agent', label: 'The agent trades', state: 'idle' },
 ]
 
 const MIN_LAMPORTS = 30_000_000 // 0,03 SOL : de quoi payer le rent du coffre et les frais
@@ -110,15 +110,12 @@ export function SandboxCard() {
       }}
     >
       <View style={{ gap: 2 }}>
-        <Kicker>01 · SANDBOX VAULT · DEVNET ONLY</Kicker>
+        <Kicker>01 · SANDBOX</Kicker>
         <Text style={{ color: colors.white, fontSize: 20, fontWeight: '700', letterSpacing: -0.4 }}>
-          Sign it yourself, in one minute
+          Try it yourself
         </Text>
       </View>
-      <Text style={appStyles.muted}>
-        This device generates a devnet key, the server sends it 0.05 SOL, and you create your own vault. Nobody else
-        holds the owner key: KILL, Approve and Reject are real transactions signed here.
-      </Text>
+      <Text style={appStyles.muted}>0.05 SOL from the server. You sign everything.</Text>
 
       {steps.map((s) => (
         <View key={s.key} style={{ alignItems: 'flex-start', flexDirection: 'row', gap: 10 }}>
@@ -169,17 +166,11 @@ export function SandboxCard() {
       ) : null}
 
       {!started ? (
-        <ActionButton
-          title={busy ? 'Starting…' : 'Start a sandbox vault'}
-          tone="accent"
-          iconGlyph="⚡"
-          big
-          onPress={start}
-        />
+        <ActionButton title={busy ? 'Starting…' : 'Start my vault'} tone="accent" iconGlyph="⚡" big onPress={start} />
       ) : (
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <ActionButton title="Run the agent again" tone="muted" onPress={start} disabled={busy} />
+            <ActionButton title="Run again" tone="muted" onPress={start} disabled={busy} />
           </View>
           <View style={{ flex: 1 }}>
             <ActionButton
@@ -194,9 +185,7 @@ export function SandboxCard() {
           </View>
         </View>
       )}
-      <Text style={appStyles.muted}>
-        The key stays in this app storage and is never sent to the server. Devnet only: no real money.
-      </Text>
+      <Text style={appStyles.muted}>Devnet only. The key never leaves this device.</Text>
     </View>
   )
 }

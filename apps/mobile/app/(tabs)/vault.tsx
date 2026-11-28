@@ -12,7 +12,6 @@ import {
   Kicker,
   KV,
   Loading,
-  ProgressBar,
   SectionTitle,
   SplitAmount,
 } from '@/components/sift-ui'
@@ -23,7 +22,7 @@ import { RevealText } from '@/components/reveal-text'
 import { AppConfig, explorerAddress, explorerTx } from '@/constants/app-config'
 import { appStyles, colors } from '@/constants/app-styles'
 import { useCanSign, useGuardActions, useHealth, useOwner, useOwnerKind, useVault } from '@/hooks/use-guard'
-import { atoms, clock, price, short, toAtoms } from '@/lib/format'
+import { atoms, short, toAtoms } from '@/lib/format'
 import { configPda, vaultPda } from '@/lib/guard'
 import { useJournal } from '@/providers/journal-provider'
 import { useSettings } from '@/providers/settings-provider'
@@ -154,7 +153,7 @@ function OnboardingHero() {
           padding: 20,
         }}
       >
-        <Kicker>00 · SOVEREIGN AGENT CUSTODY ON SOLANA</Kicker>
+        <Kicker>00 · DEVNET</Kicker>
         <LiveDecisionTiles />
 
         <RevealText
@@ -169,8 +168,7 @@ function OnboardingHero() {
           {"Your trading agent can't buy a rug."}
         </RevealText>
         <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>
-          The money sits in a Solana program that checks every buy on-chain and refuses flagged memecoins — even when
-          the agent is fooled.
+          The money sits in a program that refuses rugs.
         </Text>
       </View>
       <WalletCard />
@@ -208,9 +206,7 @@ function VaultHeroPanel({ killed, onToggleTry }: { killed: boolean; onToggleTry:
       }}
     >
       <View style={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}>
-        <Text style={{ color: colors.muted, fontSize: 15, fontFamily: 'Archivo_400Regular' }}>
-          Daily Mandate Remaining
-        </Text>
+        <Text style={{ color: colors.muted, fontSize: 15, fontFamily: 'Archivo_400Regular' }}>Budget left today</Text>
         {kind !== 'mwa' ? (
           <View
             style={{
@@ -263,9 +259,7 @@ function VaultHeroPanel({ killed, onToggleTry }: { killed: boolean; onToggleTry:
             fontFamily: 'Archivo_500Medium',
           }}
         >
-          {killed
-            ? 'Agent is KILLED · all orders blocked'
-            : `Guard Active · $${perTradeUsd}/trade · ±${collarPct}% collar`}
+          {killed ? 'Agent is KILLED · all orders blocked' : `$${perTradeUsd}/trade · ±${collarPct}%`}
         </Text>
       </View>
 
@@ -283,9 +277,7 @@ function VaultHeroPanel({ killed, onToggleTry }: { killed: boolean; onToggleTry:
         </View>
       </View>
       {!canSign ? (
-        <Text style={[appStyles.muted, { textAlign: 'center' }]}>
-          Owner actions are off: this demo vault is read-only. Start a sandbox vault to sign KILL yourself.
-        </Text>
+        <Text style={[appStyles.muted, { textAlign: 'center' }]}>Read-only demo. Start a sandbox to sign.</Text>
       ) : null}
     </View>
   )
@@ -293,7 +285,7 @@ function VaultHeroPanel({ killed, onToggleTry }: { killed: boolean; onToggleTry:
 
 function VaultBlueprintCard() {
   const owner = useOwner()!
-  const { data: c, dataUpdatedAt } = useVault()
+  const { data: c } = useVault()
   if (!c) return null
   const vault = vaultPda(owner).toBase58()
   const config = configPda(owner).toBase58()
@@ -302,12 +294,7 @@ function VaultBlueprintCard() {
 
   return (
     <>
-      <SectionTitle
-        kicker="01 · ON-CHAIN CONFIG PDA"
-        right={<Text style={appStyles.muted}>read {clock(Math.floor(dataUpdatedAt / 1000))}</Text>}
-      >
-        Mandate &amp; Limits
-      </SectionTitle>
+      <SectionTitle kicker="01 · LIMITS">Mandate &amp; Limits</SectionTitle>
 
       {/* Grille Blueprint 2x2 inspirée de Sooth */}
       <View
@@ -345,23 +332,22 @@ function VaultBlueprintCard() {
             <Text style={appStyles.muted}>Around oracle price</Text>
           </View>
           <View style={{ backgroundColor: colors.card, flex: 1, gap: 4, padding: 14 }}>
-            <Kicker>BUY REQUESTS</Kicker>
-            <Text style={{ color: colors.white, fontSize: 22, fontFamily: 'Archivo_500Medium' }}>
-              {String(c.requestNonce)}
+            <Kicker>SPENT TODAY</Kicker>
+            <Text
+              style={{
+                color: spentPct >= 100 ? colors.red : colors.white,
+                fontSize: 22,
+                fontFamily: 'Archivo_500Medium',
+              }}
+            >
+              {spentPct.toFixed(0)}%
             </Text>
-            <Text style={appStyles.muted}>Filed by agent</Text>
+            <Text style={appStyles.muted}>of the daily budget</Text>
           </View>
         </View>
       </View>
 
-      <Card>
-        <KV k="Spent today" v={`${atoms(c.spentToday, QUOTE_DECIMALS)} USDC (${spentPct.toFixed(1)}%)`} />
-        <ProgressBar value01={spentPct / 100} color={spentPct >= 100 ? colors.red : colors.accent} height={6} />
-        <KV k="Max size (base atoms)" v={c.maxBaseAtoms === U64_MAX ? 'no cap' : c.maxBaseAtoms.toString()} />
-        <KV k="Reference price" v={price(c.refMantissa, c.refExponent)} />
-      </Card>
-
-      <SectionTitle kicker="02 · SOVEREIGN ADDRESSES">Program Keys</SectionTitle>
+      <SectionTitle kicker="02 · KEYS">Addresses</SectionTitle>
       <Card>
         <KV
           k="Vault PDA (Manifest trader)"
@@ -376,10 +362,6 @@ function VaultBlueprintCard() {
           k="Risk oracle key"
           v={<ExplorerLink url={explorerAddress(c.oracle.toBase58())} label={`${short(c.oracle.toBase58(), 6)} ↗`} />}
         />
-        <Text style={appStyles.muted}>
-          The agent never holds the funds: the vault is a program address. The agent can only send orders the program
-          checks.
-        </Text>
       </Card>
     </>
   )
@@ -411,10 +393,7 @@ function CreateVault() {
     <>
       <SectionTitle kicker="01 · INITIALIZE ON-CHAIN GUARD">Create your vault</SectionTitle>
       <Card>
-        <Text style={appStyles.muted}>
-          No vault yet for this wallet. Describe the mandate, check the limits, then sign once: the program creates the
-          vault and enforces these limits on every agent order.
-        </Text>
+        <Text style={appStyles.muted}>Describe the mandate, then sign once.</Text>
         <Field
           label="Mandate"
           value={mandate}
@@ -511,7 +490,7 @@ function SettingsCard() {
   const [market, setMarket] = useState(s.market)
   return (
     <>
-      <SectionTitle kicker="03 · NETWORK & ORACLE">Settings</SectionTitle>
+      <SectionTitle kicker="03 · NETWORK">Settings</SectionTitle>
       <Card>
         <Field label="Risk server URL" value={api} onChangeText={setApi} keyboardType="url" />
         <Text style={appStyles.muted}>

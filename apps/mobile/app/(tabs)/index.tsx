@@ -6,10 +6,11 @@ import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
-import { Banner, Card, Kicker, Loading, ProgressBar, SectionTitle, Segmented, VerdictBadge } from '@/components/sift-ui'
+import { Banner, Card, Kicker, Loading, SectionTitle, Segmented, VerdictBadge } from '@/components/sift-ui'
+import { RevealText } from '@/components/reveal-text'
 import { appStyles, colors, fonts, verdictColor } from '@/constants/app-styles'
 import { api, type FeedItem, type FeedList } from '@/lib/api'
-import { clock, pct, pct100, short, usd } from '@/lib/format'
+import { pct, pct100, short, usd } from '@/lib/format'
 import { useSettings } from '@/providers/settings-provider'
 
 type View_ = 'memes' | 'verified'
@@ -130,16 +131,16 @@ export default function TrendingScreen() {
     >
       {/* Chiffre clé : nouveaux lancements notés rouges en ce moment (serif, accent rouge), pas de bloc coloré */}
       <View style={{ gap: 6, paddingTop: 6, paddingBottom: 10, borderBottomWidth: 1, borderColor: colors.border }}>
-        <Text style={[appStyles.kicker, { letterSpacing: 1.8 }]}>Newest Solana coins · rated red, live</Text>
+        <RevealText style={[appStyles.kicker, { letterSpacing: 1.8 }]}>Red right now</RevealText>
         <Text style={{ color: colors.red, fontFamily: fonts.serif, fontSize: 76, lineHeight: 80, letterSpacing: -1 }}>
           {recentCounts ? `${recentCounts.red} / ${recentCounts.red + recentCounts.amber + recentCounts.green}` : '…'}
         </Text>
-        <Text style={{ color: colors.text, fontFamily: fonts.light, fontSize: 17, lineHeight: 23 }}>
-          of the newest coins are rated red right now. Your agent cannot buy them.
-        </Text>
+        <RevealText style={{ color: colors.text, fontFamily: fonts.light, fontSize: 17, lineHeight: 23 }}>
+          of the newest coins. The agent cannot buy them.
+        </RevealText>
         {recentCounts ? (
           <Text style={{ color: colors.muted, fontFamily: 'monospace', fontSize: 11 }}>
-            {recentCounts.green} green · {recentCounts.amber} amber (your thumb) · {recentCounts.red} red (refused)
+            {recentCounts.green} green · {recentCounts.red} red
           </Text>
         ) : null}
       </View>
@@ -147,16 +148,7 @@ export default function TrendingScreen() {
       {/* Carrousel horizontal "Portfolio" de cartes carrées 175×165 (Figma Stocks.ai Frame 1:150) */}
       {demoList.length > 0 ? (
         <View style={{ gap: 10 }}>
-          <SectionTitle
-            kicker="01 · DEVNET REPLICA MARKETS"
-            right={
-              <Text style={[appStyles.muted, { fontFamily: 'monospace', fontSize: 11 }]}>
-                Manifest CLOB ({demoList.length})
-              </Text>
-            }
-          >
-            Demo Markets
-          </SectionTitle>
+          <SectionTitle kicker="01 · DEMO">Demo markets</SectionTitle>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
             {demoList.map((r) => (
               <ReplicaSquareCard key={r.devnetMint} replica={r} />
@@ -165,28 +157,23 @@ export default function TrendingScreen() {
         </View>
       ) : null}
 
-      <SectionTitle
-        kicker="02 · MAINNET TELEMETRY"
-        right={feed.data ? <Text style={appStyles.muted}>{clock(feed.data.fetchedAt)}</Text> : null}
-      >
-        Live Watchlist
-      </SectionTitle>
+      <SectionTitle kicker="02 · LIVE">Watchlist</SectionTitle>
 
       <Segmented
         value={list}
         onChange={setList}
         options={[
-          { value: 'trending1h', label: 'Trending 1h' },
+          { value: 'trending1h', label: '1h' },
           { value: 'trending5m', label: '5m' },
-          { value: 'recent', label: 'New launches' },
+          { value: 'recent', label: 'New' },
         ]}
       />
       <Segmented
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'memes', label: `Memecoins${counts ? ` (${totalMemes})` : ''}` },
-          { value: 'verified', label: `Verified${counts ? ` (${counts.verified})` : ''}` },
+          { value: 'memes', label: `Memes${counts ? ` ${totalMemes}` : ''}` },
+          { value: 'verified', label: `Verified${counts ? ` ${counts.verified}` : ''}` },
         ]}
       />
 
@@ -221,17 +208,12 @@ export default function TrendingScreen() {
                       {hiddenCount} HIDDEN
                     </Text>
                   </View>
-                  <Text style={{ color: colors.red, fontSize: 14, fontFamily: 'Archivo_500Medium' }}>
-                    Refused by the guard
-                  </Text>
+                  <Text style={{ color: colors.red, fontSize: 14, fontFamily: 'Archivo_500Medium' }}>Refused</Text>
                 </View>
                 <Text style={{ color: colors.text, fontSize: 12, fontFamily: 'Archivo_500Medium' }}>
-                  {showHidden ? 'Hide ↑' : 'Inspect →'}
+                  {showHidden ? 'Hide ↑' : 'Show →'}
                 </Text>
               </View>
-              <Text style={appStyles.muted}>
-                Bot volume, concentrated holders, active mint/freeze authority, or a creator who rugged before.
-              </Text>
             </Card>
           ) : null}
           {showHidden ? hidden.map((i, idx) => <WatchlistRow key={i.mint} item={i} index={idx + 1} />) : null}
@@ -246,9 +228,7 @@ export default function TrendingScreen() {
 
       {tab === 'verified' && feed.data ? (
         <>
-          <Text style={appStyles.muted}>
-            Assets verified by Jupiter (tokenized stocks, RWAs, wrapped BTC). Read-only: outside the agent mandate.
-          </Text>
+          <Text style={appStyles.muted}>Verified: read-only, outside the mandate.</Text>
           {verified.map((i, idx) => (
             <WatchlistRow key={i.mint} item={i} index={idx + 1} readOnly />
           ))}
@@ -380,7 +360,8 @@ function WatchlistRow({ item, index, readOnly }: { item: FeedItem; index: number
   const router = useRouter()
   const n = item.numbers
   const top = item.reasons[0]
-  const c = verdictColor(item.verdict)
+  const name = item.name && item.name.toLowerCase() !== String(item.symbol).toLowerCase() ? item.name : null
+  const sub = top && !readOnly ? top.text : (name ?? 'No red flag')
 
   return (
     <Pressable onPress={() => router.push({ pathname: '/token/[mint]', params: { mint: item.mint } })}>
@@ -390,23 +371,23 @@ function WatchlistRow({ item, index, readOnly }: { item: FeedItem; index: number
           borderColor: colors.border,
           borderRadius: 16,
           borderWidth: 1,
-          gap: 10,
-          padding: 14,
+          gap: 8,
+          padding: 12,
         }}
       >
-        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 12 }}>
+        <View style={{ alignItems: 'center', flexDirection: 'row', gap: 10 }}>
           {/* 40x40 Circle Icon */}
           {item.icon ? (
-            <Image source={{ uri: item.icon }} style={{ borderRadius: 20, height: 40, width: 40 }} />
+            <Image source={{ uri: item.icon }} style={{ borderRadius: 18, height: 36, width: 36 }} />
           ) : (
             <View
               style={{
                 alignItems: 'center',
                 backgroundColor: colors.cardAlt,
-                borderRadius: 20,
-                height: 40,
+                borderRadius: 18,
+                height: 36,
                 justifyContent: 'center',
-                width: 40,
+                width: 36,
               }}
             >
               <Text style={{ color: colors.muted, fontFamily: 'monospace', fontSize: 11 }}>
@@ -436,15 +417,7 @@ function WatchlistRow({ item, index, readOnly }: { item: FeedItem; index: number
               ) : null}
             </View>
             <Text style={{ color: colors.muted, fontSize: 11.5 }} numberOfLines={1}>
-              {top && !readOnly ? top.text : item.name || 'No red flag in risk data'}
-            </Text>
-          </View>
-
-          {/* Center Mini Spark Bar */}
-          <View style={{ gap: 4, width: 64 }}>
-            <ProgressBar value01={Math.max(0.06, n.organicShare1h)} color={c} height={5} />
-            <Text style={{ color: colors.muted, fontFamily: 'monospace', fontSize: 10, textAlign: 'center' }}>
-              {pct(n.organicShare1h)} org
+              {sub}
             </Text>
           </View>
 
@@ -452,6 +425,9 @@ function WatchlistRow({ item, index, readOnly }: { item: FeedItem; index: number
           <View style={{ alignItems: 'flex-end', gap: 4 }}>
             <Text style={{ color: colors.white, fontSize: 15, fontFamily: 'Archivo_500Medium' }}>
               {usd(n.volume1h)}
+            </Text>
+            <Text style={{ color: colors.muted, fontFamily: 'monospace', fontSize: 10 }}>
+              {pct(n.organicShare1h)} human
             </Text>
             {readOnly ? <Kicker>VERIFIED</Kicker> : <VerdictBadge verdict={item.verdict} compact />}
           </View>
