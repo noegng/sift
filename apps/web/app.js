@@ -80,6 +80,8 @@ async function loadFeed() {
     $('toggle-hidden').hidden = !hidden.length;
     $('toggle-hidden').textContent = `Show the ${hidden.length} refused coin${hidden.length > 1 ? 's' : ''}`;
     $('fetched').textContent = `Live from Jupiter Tokens v2 and RugCheck at ${new Date(f.fetchedAt * 1000).toLocaleTimeString('en-GB')}. A coin we cannot fully check is amber, never green.`;
+    // Premier affichage : on ouvre la fiche du premier coin refusé (le cas le plus parlant), sinon du premier coin.
+    if (!selectedMint && (hidden[0] || shown[0])) showToken((hidden[0] || shown[0]).mint);
     if (list === 'recent') {
       $('slab-num').textContent = `${c.red} / ${memes.length}`;
       $('slab-text').textContent = `of the newest Solana coins are rated red right now. Your agent cannot buy them.`;

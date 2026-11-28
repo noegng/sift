@@ -23,6 +23,13 @@ if (process.env.SIFT_ORACLE_SECRET && !process.env.ORACLE_KEYPAIR) {
   process.env.ORACLE_KEYPAIR = p;
 }
 process.env.ACTIVITY_FILE ??= join(secretsDir, 'activity.jsonl');
+// Journal préchargé : les vraies décisions de l'agent sur devnet (données publiques, avec leurs transactions),
+// pour qu'un juré voie des preuves dès le premier chargement de la page.
+try {
+  const seed = join(process.env.RUN_DIR, 'activity.jsonl');
+  const cur = (() => { try { return readFileSync(process.env.ACTIVITY_FILE, 'utf8'); } catch { return ''; } })();
+  if (!cur.trim()) writeFileSync(process.env.ACTIVITY_FILE, readFileSync(seed, 'utf8'));
+} catch { /* pas de journal préchargé : la page reste utilisable */ }
 
 const { fromEnv } = await import('../risk/src/config.ts');
 const { createHandler } = await import('../risk/src/server.ts');
