@@ -43,6 +43,12 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
     return res.end(`window.SIFT_CONFIG = ${JSON.stringify({ riskApi: '', demoApi: '', cluster: 'devnet' })};\n`);
   }
+  if (req.method === 'GET' && path === '/health') {
+    // Santé du service + ce dont l'app mobile a besoin pour préremplir la création du coffre (clés publiques seulement).
+    const w = demo?.getWorld?.();
+    return json(res, 200, { ok: true, service: 'sift', version: '0.2.0', oracle: oracle ? String(oracle.publicKey) : null,
+      bot: w?.bot ?? null, programId: w?.programId ?? null, markets: (w?.replicas ?? []).map((r) => r.market), time: Math.floor(Date.now() / 1000) });
+  }
   if (path === '/replay-attack' && req.method === 'POST') {
     if (!demo) return json(res, 503, { error: 'demo agent not configured' });
     if (busy || Date.now() - lastReplay < 20_000) return json(res, 429, { error: 'one replay every 20 s, please retry shortly' });
