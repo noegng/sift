@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sift — proof</title>
+  <meta name="description" content="Every attack we know, thrown at the real Sift program on Solana, and what it answered. Reproducible from the repo.">
+  <meta name="theme-color" content="#0c0c0b">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+</head>
+<body class="page">
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>sift</span></a>
+      <div class="top-right">
+        <span class="telemetry"><span class="live-dot" aria-hidden="true"></span><b>DEVNET</b></span>
+        <nav class="top-links" aria-label="Pages"><a href="/proof.html" aria-current="page">Proof</a><a href="/agents.html">Agents</a><a href="/mobile/">App</a></nav>
+        <a class="pill-cta" href="/#gate-band">Replay the attack →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="sheet">
+    <section class="sheet-head">
+      <div>
+        <h1 class="page-title">proof</h1>
+        <p class="lede">Can a fooled agent buy a rug? We threw every attack we know at the real program, on a local validator running the real Manifest order book, then again on devnet. Reproducible from the repo.</p>
+      </div>
+      <a class="caps-link" href="https://github.com/noegng/sift/blob/main/programs/guard/tests/guard.e2e.mjs" target="_blank" rel="noopener">programs/guard/tests/guard.e2e.mjs ↗</a>
+    </section>
+
+    <section class="stat-row" aria-label="Key numbers">
+      <div class="stat"><span class="stat-k">End-to-end checks</span><b class="stat-v" id="s-checks">71 / 71</b><span class="stat-s">real program, real Manifest</span></div>
+      <div class="stat"><span class="stat-k">Attacks refused</span><b class="stat-v" id="s-attacks">…</b><span class="stat-s">every case below, by the program</span></div>
+      <div class="stat"><span class="stat-k">Refused on devnet</span><b class="stat-v" id="s-devnet">…</b><span class="stat-s" id="s-devnet-s">live agent journal</span></div>
+      <div class="stat"><span class="stat-k">Red coins bought</span><b class="stat-v accent" id="s-red">…</b><span class="stat-s" id="s-red-s">by any agent, live journal</span></div>
+    </section>
+
+    <section class="sheet-sec" aria-labelledby="sec-attacks">
+      <div class="sheet-sec-head">
+        <h2 id="sec-attacks"><span class="secno">01</span> Attacks</h2>
+        <span class="caps-muted" id="attack-filter-note"></span>
+      </div>
+      <p class="muted sec-lede">Each row is a transaction the program received in the test suite. <b>Fooled oracle</b> means our own risk server said green: the program still read the mint itself and refused.</p>
+      <div class="seg small" role="group" aria-label="Filter attacks" id="who-filter"></div>
+      <div class="table-wrap">
+        <table class="ledger">
+          <thead><tr><th>Case</th><th>Attacker</th><th>What was tried</th><th>Program said</th><th>Station</th></tr></thead>
+          <tbody id="attack-rows"></tbody>
+        </table>
+      </div>
+      <p class="honest">Honest limit: these attacks run against our program on a local validator with the real Manifest binary. The devnet rows below are a subset replayed live. The program is not audited.</p>
+    </section>
+
+    <section class="sheet-split">
+      <div class="sheet-sec" aria-labelledby="sec-allowed">
+        <h2 id="sec-allowed"><span class="secno">02</span> What still goes through</h2>
+        <p class="muted sec-lede">A guard that refuses everything is useless. These must pass, and do.</p>
+        <table class="ledger compact">
+          <thead><tr><th>Case</th><th>Tried</th><th>Result</th></tr></thead>
+          <tbody id="allowed-rows"></tbody>
+        </table>
+      </div>
+      <div class="sheet-sec" aria-labelledby="sec-feed">
+        <h2 id="sec-feed"><span class="secno">03</span> Why it matters right now</h2>
+        <p class="muted sec-lede" id="feed-lede">Trending Solana memecoins, live: the volume shown next to the volume that comes from humans (Jupiter organic volume). Agents read the first number.</p>
+        <div id="feed-chart" class="chart" role="img" aria-label="Volume shown and human volume for the newest coins"></div>
+        <p class="caps-muted" id="feed-note"></p>
+      </div>
+    </section>
+
+    <section class="sheet-sec" aria-labelledby="sec-devnet">
+      <div class="sheet-sec-head">
+        <h2 id="sec-devnet"><span class="secno">04</span> On devnet, live</h2>
+        <a class="caps-link" href="https://explorer.solana.com/address/6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m?cluster=devnet" target="_blank" rel="noopener">program on explorer ↗</a>
+      </div>
+      <p class="muted sec-lede">Refusals by the deployed program, from the agent journal. Each one is a failed transaction you can open.</p>
+      <table class="ledger">
+        <thead><tr><th>When</th><th>Coin</th><th>Program said</th><th>What happened</th><th>Tx</th></tr></thead>
+        <tbody id="devnet-rows"><tr><td colspan="5" class="muted">Loading the journal…</td></tr></tbody>
+      </table>
+      <p class="honest">Honest limit: devnet markets are replicas of real mainnet coins (no real money); the booby-trapped coin is staged by us. Verdicts come from live mainnet data, so they move.</p>
+    </section>
+  </main>
+
+  <footer class="band foot">
+    <p>Program <a href="https://explorer.solana.com/address/6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m?cluster=devnet" target="_blank" rel="noopener"><code>6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m</code></a> · <a href="https://github.com/noegng/sift" target="_blank" rel="noopener">source</a> · <a href="/">back to the checkpoint</a></p>
+  </footer>
+
+  <script src="atmosphere.js"></script>
+  <script src="proof.js" type="module"></script>
+</body>
+</html>

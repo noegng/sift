@@ -48,6 +48,7 @@ const types = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.json': 'application/json',
   '.ttf': 'font/ttf',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
@@ -162,7 +163,7 @@ createServer(async (req, res) => {
       } catch { /* essai suivant */ }
     }
   }
-  if (req.method === 'GET' && (path === '/' || /\.(html|js|css|svg|png|ico)$/.test(path)) && !path.startsWith('/token')) {
+  if (req.method === 'GET' && (path === '/' || /\.(html|js|css|svg|png|ico|json)$/.test(path)) && !path.startsWith('/token')) {
     const file = join(web, normalize(path === '/' ? 'index.html' : path).replace(/^(\.\.[/\\])+/, ''));
     if (file.startsWith(web)) {
       try { const body = readFileSync(file); res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }); return res.end(body); } catch { /* sinon : API */ }

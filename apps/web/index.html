@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#0c0c0b">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;500&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="config.js"></script>
 </head>
@@ -27,8 +27,8 @@
       <div class="top-right">
         <span class="telemetry"><span class="live-dot" aria-hidden="true"></span><b>AGENTS &amp; ORACLE ONLINE</b></span>
         <span class="telemetry" id="ribbon-program">PROGRAM <code>6d6qg9…HC2m</code></span>
-        <a class="pill-cta" href="/mobile/">Open Mobile App →</a>
-        <a class="pill-cta" href="#gate-band">Replay attack →</a>
+        <nav class="top-links" aria-label="Pages"><a href="/proof.html">Proof</a><a href="/agents.html">Agents</a><a href="/mobile/">App</a></nav>
+        <a class="pill-cta" href="#gate-band">Replay the attack →</a>
         <button class="icon-btn" id="theme" type="button" aria-label="Switch light or dark theme" title="Switch theme">
           <span aria-hidden="true" id="theme-mark">☀</span>
         </button>
@@ -52,13 +52,11 @@
         <p class="lede">Sift lets an AI agent trade Solana memecoins on its own. The money sits in a Solana program that checks every buy and refuses flagged coins — even when the agent has been fooled by a coin's own description.</p>
         <div class="hero-actions">
           <a class="btn-pill primary" href="#gate-band">Replay the attack →</a>
-          <a class="btn-pill outline" href="/mobile/">Open Mobile App (Web / iOS / Android) →</a>
-          <a class="btn-pill outline" href="#coins">Inspect live coins →</a>
-          <a class="btn-pill outline" href="#vault-band">View vault PDA →</a>
+          <a class="btn-pill outline" href="/proof.html">See the proof →</a>
         </div>
       </div>
       <div class="figure-slab" id="slab" aria-live="polite">
-        <div class="slab-eyebrow">LIVE MAINNET RISK RATIO · JUPITER + RUGCHECK</div>
+        <div class="slab-eyebrow">NEWEST SOLANA COINS · RATED RED, LIVE</div>
         <div class="big" id="slab-num">…</div>
         <div class="slab-text" id="slab-text">new coins checked live…</div>
         <div class="slab-foot" id="slab-foot"></div>
@@ -154,6 +152,7 @@
       </div>
     </div>
     <ol class="journal" id="journal-list"><li class="empty">No activity yet.</li></ol>
+    <button class="more journal-more" id="journal-more" type="button" hidden></button>
   </section>
 
   <section class="band how" id="how" aria-labelledby="how-title">
@@ -196,14 +195,15 @@
       <span class="dock-num">05</span><span class="dock-label">Architecture</span>
     </a>
     <span class="dock-sep" aria-hidden="true"></span>
-    <a href="/mobile/" class="dock-item ext" title="Open Mobile App in Browser">
-      <span class="dock-label">Mobile App ↗</span>
-    </a>
+    <a href="/proof.html" class="dock-item ext" title="Proof"><span class="dock-label">Proof</span></a>
+    <a href="/agents.html" class="dock-item ext" title="Agents"><span class="dock-label">Agents</span></a>
+    <a href="/mobile/" class="dock-item ext" title="Open the app in the browser"><span class="dock-label">App ↗</span></a>
     <a href="https://explorer.solana.com/address/6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m?cluster=devnet" target="_blank" rel="noopener" class="dock-item ext" title="Solana Explorer">
       <span class="dock-label">Explorer ↗</span>
     </a>
   </nav>
 
+  <script src="atmosphere.js"></script>
   <script src="app.js" type="module"></script>
 </body>
 </html>

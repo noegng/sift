@@ -446,18 +446,24 @@ import { inspectAttestationBytes, verifyEd25519InBrowser, verifyReasonsHashInBro
     const f = state.filter;
     const list = state.events.filter((e) => f === 'all' || (f === 'trade' ? e.kind === 'buy' || e.kind === 'sell' : e.kind === f));
     if (!list.length) { $('journal-list').innerHTML = '<li class="empty">No decision in this filter yet.</li>'; return; }
-    $('journal-list').innerHTML = list.slice(0, 24).map((e) => {
+    const shownN = state.journalAll ? 24 : 8;
+    $('journal-list').innerHTML = list.slice(0, shownN).map((e) => {
       const i = state.events.indexOf(e);
-      return `<li class="entry ${esc(e.kind)}" data-i="${i}" tabindex="0">
-        <div class="meta"><b>${esc(KIND_LABEL[e.kind] ?? e.kind)}</b><span>${new Date(e.t * 1000).toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}</span></div>
-        <div>${esc(e.message)}</div>
-        <div class="footline">
-          <span class="tap">${e.signature ? 'click to replay the checkpoint' : 'no transaction (refused before sending)'}</span>
-          ${e.signature ? `<a href="${txUrl(e.signature)}" target="_blank" rel="noopener">Transaction</a>` : ''}
-        </div>
-        ${e.signature ? `<span class="sig">${e.kind === 'refused' ? 'ON-CHAIN REFUSAL' : 'ON-CHAIN'}</span>` : ''}
+      const code = (String(e.message).match(/refused \((\w+)\)|failed \((\w+)\)/) || []).slice(1).find(Boolean);
+      const mark = e.kind === 'buy' ? '✓' : e.kind === 'refused' || e.kind === 'kill' ? '✕' : e.kind === 'approval' ? '…' : '↗';
+      const tag = `${mark} ${KIND_LABEL[e.kind] ?? e.kind}${code ? ` · ${code}` : e.kind === 'refused' && !e.signature ? ' · before sending' : ''}`;
+      return `<li class="entry ${esc(e.kind)}" data-i="${i}" tabindex="0" title="${e.signature ? 'Replay this decision on the checkpoint' : 'Refused by the agent before sending: no transaction'}">
+        <span class="when">${new Date(e.t * 1000).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+        <span class="tag">${esc(tag)}</span>
+        <span class="msg">${esc(e.message)}</span>
+        <span class="tx">${e.signature ? `<a href="${txUrl(e.signature)}" target="_blank" rel="noopener">tx ↗</a>` : '—'}</span>
       </li>`;
     }).join('');
+    const more = $('journal-more');
+    if (more) {
+      more.hidden = list.length <= 8;
+      more.textContent = state.journalAll ? 'Show the latest 8' : `Show ${Math.min(24, list.length) - 8} more`;
+    }
   }
 
   function drawEvent(e) {
@@ -509,6 +515,7 @@ import { inspectAttestationBytes, verifyEd25519InBrowser, verifyReasonsHashInBro
     $(id).addEventListener('click', (e) => { if (!e.target.closest('a')) pick(e.target.closest('[data-mint],[data-i]')); });
     $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e.target.closest('[data-mint],[data-i]')); } });
   }
+  $('journal-more')?.addEventListener('click', () => { state.journalAll = !state.journalAll; renderJournal(); });
   $('toggle-hidden').addEventListener('click', () => {
     state.hiddenShown = !state.hiddenShown;
     $('hidden-rows').hidden = !state.hiddenShown;
