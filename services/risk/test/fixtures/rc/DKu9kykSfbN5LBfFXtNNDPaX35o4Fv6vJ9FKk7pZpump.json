@@ -1,0 +1,1 @@
+{"tokenProgram":"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA","tokenType":"","risks":[{"name":"High holder concentration","value":"","description":"The top 10 users hold more than 50% token supply","score":1188,"level":"warn"}],"score":1189,"score_normalised":23,"lpLockedPct":98.74804721320163}

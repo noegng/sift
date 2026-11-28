@@ -1,0 +1,15 @@
+{
+  "name": "@sift/risk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sift — serveur de risque : verdict v1 + attestation Ed25519 v1 (couloir L2)",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/index.ts",
+    "test": "node --test test/*.test.ts",
+    "attest": "node src/cli/attest.ts"
+  }
+}

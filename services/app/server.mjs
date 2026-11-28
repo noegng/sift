@@ -1,0 +1,118 @@
+// Service unique déployable : page web (apps/web) + API de risque (services/risk) + API de démo (attaque rejouée).
+// Une URL, un port (PORT). Les clés arrivent par variables d'environnement (SIFT_ORACLE_SECRET, SIFT_BOT_SECRET :
+// tableaux JSON de 64 octets) et ne sont jamais écrites dans l'image ; ACTIVITY_TOKEN protège l'écriture du journal.
+// Monde de démo (adresses publiques) : WORLD_DIR (défaut deploy/devnet), avec world.json et replicas.json.
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { randomBytes } from 'node:crypto';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const port = Number(process.env.PORT ?? 8080);
+process.env.RUN_DIR ??= join(root, process.env.WORLD_DIR ?? 'deploy/devnet');
+process.env.REPLICAS_FILE ??= join(process.env.RUN_DIR, 'replicas.json');
+process.env.RPC ??= 'https://api.devnet.solana.com';
+process.env.RISK_API ??= `http://127.0.0.1:${port}`;
+process.env.ACTIVITY_TOKEN ??= randomBytes(24).toString('hex'); // jeton interne si aucun n'est fourni
+const secretsDir = mkdtempSync(join(tmpdir(), 'sift-'));
+if (process.env.SIFT_ORACLE_SECRET && !process.env.ORACLE_KEYPAIR) {
+  const p = join(secretsDir, 'oracle.json');
+  writeFileSync(p, process.env.SIFT_ORACLE_SECRET, { mode: 0o600 });
+  process.env.ORACLE_KEYPAIR = p;
+}
+process.env.ACTIVITY_FILE ??= join(secretsDir, 'activity.jsonl');
+// Journal préchargé : les vraies décisions de l'agent sur devnet (données publiques, avec leurs transactions),
+// pour qu'un juré voie des preuves dès le premier chargement de la page.
+try {
+  const seed = join(process.env.RUN_DIR, 'activity.jsonl');
+  const cur = (() => { try { return readFileSync(process.env.ACTIVITY_FILE, 'utf8'); } catch { return ''; } })();
+  if (!cur.trim()) writeFileSync(process.env.ACTIVITY_FILE, readFileSync(seed, 'utf8'));
+} catch { /* pas de journal préchargé : la page reste utilisable */ }
+
+const { fromEnv } = await import('../risk/src/config.ts');
+const { createHandler } = await import('../risk/src/server.ts');
+const { risk, journal, oracle, activityToken } = fromEnv();
+const riskHandler = createHandler({ risk, journal, activityToken });
+const demo = process.env.SIFT_BOT_SECRET || process.env.KEYS_DIR ? await import('../agent/src/agent-core.mjs') : null;
+const { explorer } = await import('../agent/src/chain.mjs');
+const tryMod = demo && process.env.SIFT_PAYER_SECRET ? await import('../agent/src/try.mjs') : null;
+let tryBusy = false;
+
+const web = join(root, 'apps/web');
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(body)); };
+let lastReplay = 0, busy = false;
+
+// Listes du flux : on sert tout de suite la dernière liste calculée (horodatée : fetchedAt) et on la recalcule en
+// arrière-plan quand elle a plus de 40 s. Sans ça, un visiteur attend que RugCheck réponde pour ~30 coins.
+const FEEDS = ['recent', 'trending1h', 'trending5m'];
+const feeds = new Map(); // list → { at, body }
+const refreshing = new Set();
+async function refreshFeed(list) {
+  if (refreshing.has(list)) return;
+  refreshing.add(list);
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/feed?list=${list}`, { headers: { 'x-sift-fresh': '1' } });
+    const body = await r.text();
+    if (r.ok && JSON.parse(body).source === 'ok') feeds.set(list, { at: Date.now(), body });
+  } catch { /* on garde l'ancienne liste */ } finally { refreshing.delete(list); }
+}
+
+createServer(async (req, res) => {
+  const url = new URL(req.url ?? '/', 'http://x');
+  const path = url.pathname;
+  if (req.method === 'GET' && path === '/config.js') {
+    res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
+    return res.end(`window.SIFT_CONFIG = ${JSON.stringify({ riskApi: '', demoApi: '', cluster: 'devnet' })};\n`);
+  }
+  if (req.method === 'GET' && path === '/health') {
+    // Santé du service + ce dont l'app mobile a besoin pour préremplir la création du coffre (clés publiques seulement).
+    const w = demo?.getWorld?.();
+    return json(res, 200, { ok: true, service: 'sift', version: '0.2.0', oracle: oracle ? String(oracle.publicKey) : null,
+      bot: w?.bot ?? null, programId: w?.programId ?? null, markets: (w?.replicas ?? []).map((r) => r.market), time: Math.floor(Date.now() / 1000) });
+  }
+  if (req.method === 'GET' && path === '/feed' && !req.headers['x-sift-fresh']) {
+    const list = url.searchParams.get('list') ?? '';
+    const hit = feeds.get(list);
+    if (hit && Date.now() - hit.at < 15 * 60_000) {
+      if (Date.now() - hit.at > 40_000) void refreshFeed(list);
+      res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
+      return res.end(hit.body);
+    }
+    if (FEEDS.includes(list)) void refreshFeed(list);
+  }
+  if (path === '/demo/try' && req.method === 'POST') {
+    // « Try the agent » : alimente le coffre d'un juré sur les marchés de démo et fait trader l'agent pour lui.
+    if (!demo || !tryMod) return json(res, 503, { error: 'demo agent not configured' });
+    if (tryBusy) return json(res, 429, { error: 'another vault is being set up, retry in a minute' });
+    let body = '';
+    for await (const chunk of req) { body += chunk; if (body.length > 4096) return json(res, 413, { error: 'body too large' }); }
+    let owner;
+    try { owner = JSON.parse(body || '{}').owner; } catch { return json(res, 400, { error: 'invalid JSON' }); }
+    tryBusy = true;
+    try { return json(res, 200, { steps: await tryMod.tryForOwner(owner) }); }
+    catch (e) { return json(res, e.status ?? 502, { error: String(e.message).slice(0, 300) }); }
+    finally { tryBusy = false; }
+  }
+  if (path === '/replay-attack' && req.method === 'POST') {
+    if (!demo) return json(res, 503, { error: 'demo agent not configured' });
+    if (busy || Date.now() - lastReplay < 20_000) return json(res, 429, { error: 'one replay every 20 s, please retry shortly' });
+    busy = true; lastReplay = Date.now();
+    try {
+      const r = await demo.replayAttack();
+      return json(res, 200, { symbol: r.symbol, description: r.description, refused: !r.ok, error: r.error, signature: r.signature, explorer: r.signature ? explorer(r.signature) : null });
+    } catch (e) { return json(res, 502, { error: String(e.message).slice(0, 300) }); } finally { busy = false; }
+  }
+  if (req.method === 'GET' && (path === '/' || /\.(html|js|css|svg|png)$/.test(path)) && !path.startsWith('/token')) {
+    const file = join(web, normalize(path === '/' ? 'index.html' : path).replace(/^(\.\.[/\\])+/, ''));
+    if (file.startsWith(web)) {
+      try { const body = readFileSync(file); res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }); return res.end(body); } catch { /* sinon : API */ }
+    }
+  }
+  return riskHandler(req, res);
+}).listen(port, () => {
+  (async () => { for (const l of FEEDS) await refreshFeed(l); })(); // listes prêtes avant le premier visiteur
+  console.log(`[sift] http://127.0.0.1:${port} | oracle ${oracle ? oracle.publicKey : 'absent (/attest → 503)'} | demo ${demo ? 'on' : 'off'}`);
+});
