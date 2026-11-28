@@ -68,7 +68,7 @@ flowchart LR
 ## Tests
 | Suite | Result | Run |
 |---|---|---|
-| guard program, end to end on a local validator with the real Manifest program | **59 / 59** checks, incl. forged verdict, spoofed Ed25519 offsets, replay on another vault, mint authority still active, budget, kill | `programs/guard/tests/run.sh` |
+| guard program, end to end on a local validator with the real Manifest program | **71 / 71** checks, incl. forged verdict, spoofed Ed25519 offsets, replay on another vault, mint authority still active, Token-2022 traps, budget, kill (see `docs/SECURITY.md`) | `programs/guard/tests/run.sh` |
 | risk server (verdict rules on recorded mainnet data, attestation bytes vs. shared fixture, fail-closed) | **45 / 45** | `cd services/risk && npm test` |
 | program client (discriminators, layouts, PDAs, errors) | **5 / 5** | `cd packages/guard-client && npm test` |
 
