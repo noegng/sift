@@ -6,7 +6,8 @@ On Solana, memecoin volume and holder counts are manufactured: bundled supply he
 
 - **Program (devnet):** [`6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m`](https://explorer.solana.com/address/6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m?cluster=devnet)
 - **IDL:** published on devnet (the explorer decodes every instruction) and in `programs/guard/idl/guard.json`
-- **Live demo:** _link added at deployment_
+- **Live demo:** https://sift-production-c7cc33c9.up.railway.app (devnet, live mainnet data)
+- **Android app (Seeker):** `sift.apk` in the [latest release](https://github.com/noegng/sift/releases/latest)
 - **Video:** _link added after recording_
 
 ## What a judge can check in 3 minutes
@@ -86,7 +87,7 @@ Native Android app from the official template (`npx solana-mobile@latest create`
 | Suite | Result | Run |
 |---|---|---|
 | guard program, end to end on a local validator with the real Manifest program | **71 / 71** checks, incl. forged verdict, spoofed Ed25519 offsets, replay on another vault, mint authority still active, Token-2022 traps, budget, kill (see `docs/SECURITY.md`) | `programs/guard/tests/run.sh` |
-| risk server (verdict rules on recorded mainnet data, attestation bytes vs. shared fixture, fail-closed) | **45 / 45** | `cd services/risk && npm test` |
+| risk server (verdict rules on recorded mainnet data, attestation bytes vs. shared fixture, fail-closed) | **47 / 47** | `cd services/risk && npm test` |
 | program client (discriminators, layouts, PDAs, errors) | **5 / 5** | `cd packages/guard-client && npm test` |
 
 A bought green coin costs ~14-16k compute units, attestation included.
