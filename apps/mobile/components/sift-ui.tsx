@@ -154,7 +154,7 @@ export function ActionButton({
           ? '#B45309'
           : tone === 'muted'
             ? colors.cardAlt
-            : '#4F5BD5'
+            : colors.text
 
   async function run() {
     if (busy) return
@@ -184,9 +184,9 @@ export function ActionButton({
         })}
       >
         {busy ? (
-          <ActivityIndicator color="#fff" />
+          <ActivityIndicator color={tone === 'accent' || tone === undefined ? colors.bg : '#fff'} />
         ) : (
-          <Text style={{ color: '#fff', fontSize: big ? 28 : 15, fontWeight: '800', letterSpacing: big ? 4 : 0 }}>
+          <Text style={{ color: tone === 'accent' || tone === undefined ? colors.bg : '#fff', fontSize: big ? 28 : 15, fontWeight: '800', letterSpacing: big ? 4 : 0 }}>
             {title}
           </Text>
         )}

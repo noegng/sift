@@ -77,12 +77,12 @@ export default function TrendingScreen() {
 
       {feed.data ? (
         <View style={appStyles.between}>
-          <Text style={appStyles.muted}>Live mainnet data · updated {clock(feed.data.fetchedAt)}</Text>
+          <Text style={appStyles.muted}>Live mainnet data, {clock(feed.data.fetchedAt)}</Text>
           {counts ? (
             <Text style={appStyles.muted}>
-              <Text style={{ color: colors.green }}>{counts.green}</Text> ·{' '}
-              <Text style={{ color: colors.amber }}>{counts.amber}</Text> ·{' '}
-              <Text style={{ color: colors.red }}>{counts.red}</Text>
+              <Text style={{ color: colors.green, fontWeight: '800' }}>{counts.green}</Text> can buy{'   '}
+              <Text style={{ color: colors.amber, fontWeight: '800' }}>{counts.amber}</Text> you decide{'   '}
+              <Text style={{ color: colors.red, fontWeight: '800' }}>{counts.red}</Text> refused
             </Text>
           ) : null}
         </View>
@@ -95,10 +95,10 @@ export default function TrendingScreen() {
               <Card style={{ borderColor: colors.red }}>
                 <View style={appStyles.between}>
                   <Text style={{ color: colors.red, fontSize: 18, fontWeight: '800' }}>{hiddenCount} hidden</Text>
-                  <Text style={appStyles.muted}>{showHidden ? 'Collapse' : 'Show flagged coins'}</Text>
+                  <Text style={appStyles.muted}>{showHidden ? 'Hide' : 'Show them'}</Text>
                 </View>
                 <Text style={appStyles.muted}>
-                  Flagged red: fake volume, concentrated holders, live mint or freeze authority, or a creator who rugged
+                  Refused: bot volume, concentrated holders, live mint or freeze authority, or a creator who rugged
                   before. Your agent can never buy them.
                 </Text>
               </Card>

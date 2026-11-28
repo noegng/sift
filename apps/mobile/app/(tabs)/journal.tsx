@@ -48,7 +48,7 @@ export default function JournalScreen() {
     >
       <View style={appStyles.between}>
         <Text style={appStyles.muted}>
-          {events.length} events · {refused.length} refused ({onChain} on-chain)
+          {events.length} {events.length === 1 ? 'decision' : 'decisions'}, {refused.length} refused ({onChain} on-chain)
         </Text>
         <Text style={appStyles.muted}>{lastFetch ? `polled ${clock(lastFetch)}` : ''}</Text>
       </View>

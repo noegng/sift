@@ -11,7 +11,7 @@ export const colors = {
   green: '#22C55E',
   amber: '#F59E0B',
   red: '#EF4444',
-  accent: '#7C8CFF',
+  accent: '#9FB4C8',
   killBg: '#B91C1C',
 }
 
@@ -19,7 +19,7 @@ export const verdictColor = (v: number | null | undefined) =>
   v === 0 ? colors.green : v === 1 ? colors.amber : v === 2 ? colors.red : colors.muted
 
 export const verdictLabel = (v: number | null | undefined) =>
-  v === 0 ? 'SAFE' : v === 1 ? 'CAUTION' : v === 2 ? 'FLAGGED' : 'UNKNOWN'
+  v === 0 ? 'Can buy' : v === 1 ? 'You decide' : v === 2 ? 'Refused' : 'Unknown'
 
 export const appStyles = StyleSheet.create({
   card: {

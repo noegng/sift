@@ -1,12 +1,15 @@
+import { Ionicons } from '@expo/vector-icons'
+import type React from 'react'
 import { Tabs, useRouter } from 'expo-router'
 import { ColorValue, Pressable, Text } from 'react-native'
 import { colors } from '@/constants/app-styles'
 import { useBuyRequests, useVault } from '@/hooks/use-guard'
 
 // Icônes en caractères simples : le template n'embarque pas de police d'icônes.
-const glyph = (g: string) =>
+// Icônes de la barre d'onglets : Ionicons (même jeu partout, pas d'emoji).
+const icon = (name: React.ComponentProps<typeof Ionicons>['name']) =>
   function TabIcon({ color }: { color: ColorValue }) {
-    return <Text style={{ color, fontSize: 18 }}>{g}</Text>
+    return <Ionicons name={name} size={22} color={color as string} />
   }
 
 function KillShortcut() {
@@ -47,13 +50,13 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Trending', headerTitle: 'Sift', tabBarIcon: glyph('◎') }} />
-      <Tabs.Screen name="vault" options={{ title: 'Vault', tabBarIcon: glyph('▣') }} />
+      <Tabs.Screen name="index" options={{ title: 'Trending', headerTitle: 'Sift', tabBarIcon: icon('pulse-outline') }} />
+      <Tabs.Screen name="vault" options={{ title: 'Vault', tabBarIcon: icon('wallet-outline') }} />
       <Tabs.Screen
         name="approvals"
-        options={{ title: 'Approvals', tabBarIcon: glyph('✋'), tabBarBadge: pending > 0 ? pending : undefined }}
+        options={{ title: 'Approvals', tabBarIcon: icon('checkmark-done-outline'), tabBarBadge: pending > 0 ? pending : undefined }}
       />
-      <Tabs.Screen name="journal" options={{ title: 'Journal', tabBarIcon: glyph('≡') }} />
+      <Tabs.Screen name="journal" options={{ title: 'Journal', tabBarIcon: icon('list-outline') }} />
     </Tabs>
   )
 }
