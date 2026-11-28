@@ -34,9 +34,6 @@ export function RefusalAlert() {
         <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>
           {alert.message || `Your agent tried to buy ${short(alert.mint)}. The program refused.`}
         </Text>
-        {alert.reasons.length ? (
-          <Text style={{ color: colors.muted, fontSize: 12 }}>Reasons: {alert.reasons.join(', ')}</Text>
-        ) : null}
         <Text style={{ color: colors.muted, fontSize: 11 }}>Tap to open the journal</Text>
       </Pressable>
     </View>
