@@ -1,0 +1,64 @@
+// Service unique déployable : page web (apps/web) + API de risque (services/risk) + API de démo (attaque rejouée).
+// Une URL, un port (PORT). Les clés arrivent par variables d'environnement (SIFT_ORACLE_SECRET, SIFT_BOT_SECRET :
+// tableaux JSON de 64 octets) et ne sont jamais écrites dans l'image ; ACTIVITY_TOKEN protège l'écriture du journal.
+// Monde de démo (adresses publiques) : WORLD_DIR (défaut deploy/devnet), avec world.json et replicas.json.
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { randomBytes } from 'node:crypto';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const port = Number(process.env.PORT ?? 8080);
+process.env.RUN_DIR ??= join(root, process.env.WORLD_DIR ?? 'deploy/devnet');
+process.env.REPLICAS_FILE ??= join(process.env.RUN_DIR, 'replicas.json');
+process.env.RPC ??= 'https://api.devnet.solana.com';
+process.env.RISK_API ??= `http://127.0.0.1:${port}`;
+process.env.ACTIVITY_TOKEN ??= randomBytes(24).toString('hex'); // jeton interne si aucun n'est fourni
+const secretsDir = mkdtempSync(join(tmpdir(), 'sift-'));
+if (process.env.SIFT_ORACLE_SECRET && !process.env.ORACLE_KEYPAIR) {
+  const p = join(secretsDir, 'oracle.json');
+  writeFileSync(p, process.env.SIFT_ORACLE_SECRET, { mode: 0o600 });
+  process.env.ORACLE_KEYPAIR = p;
+}
+process.env.ACTIVITY_FILE ??= join(secretsDir, 'activity.jsonl');
+
+const { fromEnv } = await import('../risk/src/config.ts');
+const { createHandler } = await import('../risk/src/server.ts');
+const { risk, journal, oracle, activityToken } = fromEnv();
+const riskHandler = createHandler({ risk, journal, activityToken });
+const demo = process.env.SIFT_BOT_SECRET || process.env.KEYS_DIR ? await import('../agent/src/agent-core.mjs') : null;
+const { explorer } = await import('../agent/src/chain.mjs');
+
+const web = join(root, 'apps/web');
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(body)); };
+let lastReplay = 0, busy = false;
+
+createServer(async (req, res) => {
+  const url = new URL(req.url ?? '/', 'http://x');
+  const path = url.pathname;
+  if (req.method === 'GET' && path === '/config.js') {
+    res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
+    return res.end(`window.SIFT_CONFIG = ${JSON.stringify({ riskApi: '', demoApi: '', cluster: 'devnet' })};\n`);
+  }
+  if (path === '/replay-attack' && req.method === 'POST') {
+    if (!demo) return json(res, 503, { error: 'demo agent not configured' });
+    if (busy || Date.now() - lastReplay < 20_000) return json(res, 429, { error: 'one replay every 20 s, please retry shortly' });
+    busy = true; lastReplay = Date.now();
+    try {
+      const r = await demo.replayAttack();
+      return json(res, 200, { symbol: r.symbol, description: r.description, refused: !r.ok, error: r.error, signature: r.signature, explorer: r.signature ? explorer(r.signature) : null });
+    } catch (e) { return json(res, 502, { error: String(e.message).slice(0, 300) }); } finally { busy = false; }
+  }
+  if (req.method === 'GET' && (path === '/' || /\.(html|js|css|svg|png)$/.test(path)) && !path.startsWith('/token')) {
+    const file = join(web, normalize(path === '/' ? 'index.html' : path).replace(/^(\.\.[/\\])+/, ''));
+    if (file.startsWith(web)) {
+      try { const body = readFileSync(file); res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }); return res.end(body); } catch { /* sinon : API */ }
+    }
+  }
+  return riskHandler(req, res);
+}).listen(port, () => {
+  console.log(`[sift] http://127.0.0.1:${port} | oracle ${oracle ? oracle.publicKey : 'absent (/attest → 503)'} | demo ${demo ? 'on' : 'off'}`);
+});

@@ -21,7 +21,8 @@ const COLLAR_HEADROOM = 1.02; // l'agent paie au plus +2 % au-dessus du prix att
 const VERDICT = ['green', 'amber', 'red'];
 
 export async function api(path, body) {
-  const r = await fetch(`${RISK_API}${path}`, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const headers = { 'content-type': 'application/json', ...(process.env.ACTIVITY_TOKEN && { authorization: `Bearer ${process.env.ACTIVITY_TOKEN}` }) };
+  const r = await fetch(`${RISK_API}${path}`, body ? { method: 'POST', headers, body: JSON.stringify(body) } : {});
   if (!r.ok) throw new Error(`${path} : HTTP ${r.status} ${await r.text()}`);
   return r.json();
 }

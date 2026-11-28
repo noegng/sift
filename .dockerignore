@@ -1,0 +1,10 @@
+**/node_modules
+keys
+.run
+.env
+.env.*
+programs
+apps/mobile
+**/target
+**/test
+**/tests

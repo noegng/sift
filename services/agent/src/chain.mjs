@@ -43,6 +43,9 @@ export async function confirm(signature, lastValidBlockHeight) {
 
 /** Charge une clé (format Solana, tableau JSON de 64 octets) ; la crée si `create` et absente. Jamais loguée. */
 export function loadKey(name, { path, create = true } = {}) {
+  // Déploiement : la clé peut venir d'une variable d'environnement SIFT_<NOM>_SECRET (tableau JSON), jamais d'un fichier versionné.
+  const fromEnv = process.env[`SIFT_${name.toUpperCase()}_SECRET`];
+  if (fromEnv) return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fromEnv)));
   const p = path ?? join(KEYS_DIR, `${name}.json`);
   if (existsSync(p)) return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(p, 'utf8'))));
   if (!create) return null;
