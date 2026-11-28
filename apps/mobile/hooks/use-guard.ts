@@ -17,11 +17,12 @@ import {
   sendWithWallet,
 } from '@/lib/guard'
 import { useJournal } from '@/providers/journal-provider'
+import { accountKey } from '@/lib/account-key'
 import { useSettings } from '@/providers/settings-provider'
 
 export function useOwner(): PublicKey | null {
   const { account } = useMobileWallet()
-  return account?.publicKey ?? null
+  return accountKey(account)
 }
 
 export function useVault() {
@@ -68,7 +69,7 @@ export interface InitParams {
 }
 
 export function useGuardActions() {
-  const { connection, signAndSendTransaction } = useMobileWallet()
+  const { connection, signTransaction } = useMobileWallet()
   const owner = useOwner()
   const qc = useQueryClient()
   const { market: marketSetting, apiUrl } = useSettings()
@@ -77,12 +78,17 @@ export function useGuardActions() {
   const send = useCallback(
     async (ixs: TransactionInstruction[]) => {
       if (!owner) throw new Error('Connect a wallet first')
-      const sig = await sendWithWallet(connection, owner, ixs, (tx, slot) => signAndSendTransaction(tx, slot))
+      // Le wallet signe seulement ; l'app envoie elle-même (plusieurs essais) : plus fiable que la soumission par le
+      // wallet sur le RPC public du devnet, qui limite le débit (vu en test : -4 « transactions not submitted »).
+      const sig = await sendWithWallet(connection, owner, ixs, async (tx) => {
+        const signed = await signTransaction(tx)
+        return connection.sendRawTransaction(signed.serialize(), { skipPreflight: true, maxRetries: 5 })
+      })
       await qc.invalidateQueries({ queryKey: ['vault'] })
       await qc.invalidateQueries({ queryKey: ['requests'] })
       return sig
     },
-    [connection, owner, qc, signAndSendTransaction],
+    [connection, owner, qc, signTransaction],
   )
 
   /** Marchés candidats pour le KILL : réglage, /health, puis marchés des derniers mints du journal. */

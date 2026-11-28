@@ -144,15 +144,18 @@ export async function sendWithWallet(
   } catch (e) {
     throw new GuardTxError(readable(e, e instanceof Error ? e.message : String(e)))
   }
-  const conf = await connection.confirmTransaction({ signature, ...latest }, 'confirmed')
-  if (conf.value.err) {
-    throw new GuardTxError(
-      readable(conf.value.err, `Transaction failed: ${JSON.stringify(conf.value.err)}`),
-      [],
-      signature,
-    )
+  // Confirmation par interrogation (pas de websocket : le RPC public du devnet les limite aussi).
+  for (;;) {
+    const st = (await connection.getSignatureStatuses([signature])).value[0]
+    if (st?.err) {
+      throw new GuardTxError(readable(st.err, `Transaction failed: ${JSON.stringify(st.err)}`), [], signature)
+    }
+    if (st && (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized')) return signature
+    if ((await connection.getBlockHeight('confirmed')) > latest.lastValidBlockHeight) {
+      throw new GuardTxError('The transaction expired before confirmation. Try again.', [], signature)
+    }
+    await new Promise((r) => setTimeout(r, 1500))
   }
-  return signature
 }
 
 export function isPubkey(s: string): boolean {
