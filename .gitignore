@@ -15,3 +15,4 @@ keys/
 .DS_Store
 # binaire tiers récupéré depuis devnet (scripts/fetch-manifest.sh), pas versionné
 programs/guard/programs/guard/tests/fixtures/manifest.so
+services/agent/world.config.picked.json
