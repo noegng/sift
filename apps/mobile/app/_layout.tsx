@@ -1,4 +1,3 @@
-import { Platform } from 'react-native'
 import { Archivo_300Light, Archivo_400Regular, Archivo_500Medium } from '@expo-google-fonts/archivo'
 import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif'
 import { useFonts } from 'expo-font'
@@ -37,7 +36,7 @@ export default function RootLayout() {
         <Stack
           screenLayout={({ children }) => <SceneBackdrop>{children}</SceneBackdrop>}
           screenOptions={{
-            contentStyle: { backgroundColor: Platform.OS === 'web' ? 'transparent' : colors.bg },
+            contentStyle: { backgroundColor: colors.bg },
             headerStyle: { backgroundColor: colors.bg },
             headerTitleStyle: { fontFamily: 'Archivo_400Regular' },
             headerTintColor: colors.text,

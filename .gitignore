@@ -17,3 +17,6 @@ keys/
 programs/guard/programs/guard/tests/fixtures/manifest.so
 services/agent/world.config.picked.json
 *.error.log
+
+# export web de l'app : Expo y range les polices et icônes sous assets/node_modules (à servir)
+!apps/web/mobile/assets/node_modules/
