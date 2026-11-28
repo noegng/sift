@@ -45,6 +45,21 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(body)); };
 let lastReplay = 0, busy = false;
 
+// Listes du flux : on sert tout de suite la dernière liste calculée (horodatée : fetchedAt) et on la recalcule en
+// arrière-plan quand elle a plus de 40 s. Sans ça, un visiteur attend que RugCheck réponde pour ~30 coins.
+const FEEDS = ['recent', 'trending1h', 'trending5m'];
+const feeds = new Map(); // list → { at, body }
+const refreshing = new Set();
+async function refreshFeed(list) {
+  if (refreshing.has(list)) return;
+  refreshing.add(list);
+  try {
+    const r = await fetch(`http://127.0.0.1:${port}/feed?list=${list}`, { headers: { 'x-sift-fresh': '1' } });
+    const body = await r.text();
+    if (r.ok && JSON.parse(body).source === 'ok') feeds.set(list, { at: Date.now(), body });
+  } catch { /* on garde l'ancienne liste */ } finally { refreshing.delete(list); }
+}
+
 createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://x');
   const path = url.pathname;
@@ -57,6 +72,16 @@ createServer(async (req, res) => {
     const w = demo?.getWorld?.();
     return json(res, 200, { ok: true, service: 'sift', version: '0.2.0', oracle: oracle ? String(oracle.publicKey) : null,
       bot: w?.bot ?? null, programId: w?.programId ?? null, markets: (w?.replicas ?? []).map((r) => r.market), time: Math.floor(Date.now() / 1000) });
+  }
+  if (req.method === 'GET' && path === '/feed' && !req.headers['x-sift-fresh']) {
+    const list = url.searchParams.get('list') ?? '';
+    const hit = feeds.get(list);
+    if (hit && Date.now() - hit.at < 15 * 60_000) {
+      if (Date.now() - hit.at > 40_000) void refreshFeed(list);
+      res.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
+      return res.end(hit.body);
+    }
+    if (FEEDS.includes(list)) void refreshFeed(list);
   }
   if (path === '/demo/try' && req.method === 'POST') {
     // « Try the agent » : alimente le coffre d'un juré sur les marchés de démo et fait trader l'agent pour lui.
@@ -88,5 +113,6 @@ createServer(async (req, res) => {
   }
   return riskHandler(req, res);
 }).listen(port, () => {
+  (async () => { for (const l of FEEDS) await refreshFeed(l); })(); // listes prêtes avant le premier visiteur
   console.log(`[sift] http://127.0.0.1:${port} | oracle ${oracle ? oracle.publicKey : 'absent (/attest → 503)'} | demo ${demo ? 'on' : 'off'}`);
 });
