@@ -7,6 +7,7 @@ On Solana, memecoin volume and holder counts are manufactured: bundled supply he
 - **Program (devnet):** [`6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m`](https://explorer.solana.com/address/6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m?cluster=devnet)
 - **IDL:** published on devnet (the explorer decodes every instruction) and in `programs/guard/idl/guard.json`
 - **Live demo (Web Console):** https://sift-production-c7cc33c9.up.railway.app (devnet, live mainnet data)
+- **Proof page:** https://sift-production-c7cc33c9.up.railway.app/proof.html (33 attacks from the test suite, live devnet refusals) · **Agents:** https://sift-production-c7cc33c9.up.railway.app/agents.html (every Sift vault on devnet, read from the chain)
 - **Mobile App in Browser (iOS / Android / Desktop, no install):** https://sift-production-c7cc33c9.up.railway.app/mobile/
 - **Android APK (Solana Mobile Seeker / MWA):** `sift.apk` in the [latest release](https://github.com/noegng/sift/releases/latest)
 - **Video:** _link added after recording_
