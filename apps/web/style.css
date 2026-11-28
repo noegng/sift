@@ -745,7 +745,7 @@ h3{font-weight:500;letter-spacing:-.01em}
 
 /* finitions v2 : pas de gras hérité, chiffres en serif, tags à bordure */
 .figure-slab{border-radius:0}
-.hero-grid{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+@media(min-width:861px){.hero-grid{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
 .gate-foot .verdict{font-weight:400;font-size:20px;letter-spacing:-.02em}
 .gate-foot .summary,.gate-foot > div{font-weight:300}
 .gate-foot .error-code{background:none;border:1px dashed var(--accent);border-radius:2px;font-weight:400}
@@ -838,3 +838,9 @@ h3{font-weight:500;letter-spacing:-.01em}
 .spent-bar i{display:block;height:100%;background:var(--ink)}
 @media(max-width:1080px){.cast{grid-template-columns:repeat(3,minmax(0,1fr))}.member:nth-child(4){border-left:0}.member:nth-child(n+4){border-top:1px solid var(--hair)}}
 @media(max-width:640px){.cast{grid-template-columns:repeat(2,minmax(0,1fr))}.member{border-left:0;border-top:1px solid var(--hair)}}
+
+@media(max-width:860px){
+  .top-right .telemetry,#ribbon-program,.brand-tag{display:none}
+  .hero-meta .eyebrow-right{display:none}
+  .figure-slab .big{font-size:96px}
+}
