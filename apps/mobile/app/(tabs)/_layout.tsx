@@ -1,7 +1,8 @@
+import { SceneBackdrop } from '@/components/atmosphere'
 import { Ionicons } from '@expo/vector-icons'
 import type React from 'react'
 import { Tabs, useRouter } from 'expo-router'
-import { ColorValue, Pressable, Text, View } from 'react-native'
+import { ColorValue, Platform, Pressable, Text, View } from 'react-native'
 import { colors } from '@/constants/app-styles'
 import { useBuyRequests, useIsDemoOwner, useOwner, useVault } from '@/hooks/use-guard'
 import { short } from '@/lib/format'
@@ -86,13 +87,14 @@ export default function TabsLayout() {
   const pending = requests.data?.length ?? 0
   return (
     <Tabs
+      screenLayout={({ children }) => <SceneBackdrop>{children}</SceneBackdrop>}
       screenOptions={{
         headerStyle: { backgroundColor: colors.bg },
         headerShadowVisible: false,
         headerTintColor: colors.text,
         headerTitleStyle: { fontSize: 18, fontFamily: 'Archivo_500Medium' },
         headerRight: () => <HeaderRight />,
-        sceneStyle: { backgroundColor: 'transparent' },
+        sceneStyle: { backgroundColor: Platform.OS === 'web' ? 'transparent' : colors.bg },
         tabBarActiveTintColor: colors.white,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontSize: 11, fontFamily: 'Archivo_500Medium', marginTop: 2 },

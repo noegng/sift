@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import { Archivo_300Light, Archivo_400Regular, Archivo_500Medium } from '@expo-google-fonts/archivo'
 import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif'
 import { useFonts } from 'expo-font'
@@ -6,10 +7,10 @@ import { StatusBar } from 'expo-status-bar'
 import 'react-native-reanimated'
 import { AppProviders } from '@/components/app-providers'
 import { RefusalAlert } from '@/components/refusal-alert'
-import { Atmosphere, Grain } from '@/components/atmosphere'
+import { Grain, SceneBackdrop } from '@/components/atmosphere'
 import { colors } from '@/constants/app-styles'
 
-// Thème de navigation sombre à fond transparent : le fond (points, grain) est dessiné par Atmosphere.
+// Thème de navigation sombre : chaque écran dessine son fond opaque à points (SceneBackdrop), le grain est par-dessus.
 const navTheme = {
   ...DarkTheme,
   colors: {
@@ -33,10 +34,10 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navTheme}>
       <AppProviders>
-        <Atmosphere />
         <Stack
+          screenLayout={({ children }) => <SceneBackdrop>{children}</SceneBackdrop>}
           screenOptions={{
-            contentStyle: { backgroundColor: 'transparent' },
+            contentStyle: { backgroundColor: Platform.OS === 'web' ? 'transparent' : colors.bg },
             headerStyle: { backgroundColor: colors.bg },
             headerTitleStyle: { fontFamily: 'Archivo_400Regular' },
             headerTintColor: colors.text,

@@ -1,4 +1,5 @@
 // Fond commun : encre #0C0C0B, points fixes (tuile 24 pt), vignette ; grain par-dessus tout. Décoratif.
+import type { ReactNode } from 'react'
 import { ImageBackground, Platform, StyleSheet, View } from 'react-native'
 import { colors } from '@/constants/app-styles'
 
@@ -39,6 +40,24 @@ export function Grain() {
         resizeMode="repeat"
         style={StyleSheet.absoluteFill}
       />
+    </View>
+  )
+}
+
+// Fond opaque de chaque écran (onglets et pile) : sans lui, l'écran précédent reste visible sous le nouveau.
+// Sur le web, les points viennent du CSS du body : l'écran reste transparent.
+export function SceneBackdrop({ children }: { children: ReactNode }) {
+  if (Platform.OS === 'web') return <View style={{ flex: 1 }}>{children}</View>
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <ImageBackground
+          source={require('@/assets/images/dots.png')}
+          resizeMode="repeat"
+          style={StyleSheet.absoluteFill}
+        />
+      </View>
+      {children}
     </View>
   )
 }
