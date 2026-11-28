@@ -3,58 +3,83 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sift — your trading agent can't buy a rug</title>
+  <title>Sift guard</title>
+  <meta name="description" content="Your trading agent can't buy a rug: a Solana program holds the money and refuses flagged memecoins, even when the agent is fooled.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <script src="config.js"></script>
 </head>
 <body>
-  <header>
-    <div class="brand"><span class="logo">Sift</span><span class="tag">Your trading agent can't buy a rug.</span></div>
-    <p class="lede">Live Solana memecoins, checked against <b>Jupiter organic volume</b>, <b>RugCheck</b> and the <b>mint account on-chain</b>.
-      Red coins are hidden from you, and a Solana program refuses to let the agent buy them.</p>
+  <header class="band top">
+    <div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span>Sift</span></div>
+    <nav aria-label="Sections"><a href="#coins">Coins</a><a href="#journal">Agent journal</a><a href="#how">How it works</a></nav>
   </header>
 
-  <main>
-    <section class="feed" aria-labelledby="feed-title">
-      <div class="feed-head">
-        <h2 id="feed-title">Coins</h2>
-        <div class="tabs" role="tablist">
-          <button role="tab" data-list="recent" aria-selected="true">New launches</button>
-          <button role="tab" data-list="trending1h">Trending 1h</button>
-          <button role="tab" data-list="trending5m">Trending 5m</button>
+  <section class="band hero">
+    <div class="hero-text">
+      <h1>Your trading agent can't buy a rug.</h1>
+      <p class="lede">Sift lets an AI agent trade Solana memecoins on its own. The money sits in a Solana program that checks every buy and refuses flagged coins, even when the agent has been fooled.</p>
+    </div>
+    <div class="figure-slab" id="slab" aria-live="polite">
+      <div class="big" id="slab-num">–</div>
+      <div class="slab-text" id="slab-text">new coins checked live…</div>
+    </div>
+  </section>
+
+  <section class="band gate-band" aria-labelledby="gate-title">
+    <div class="gate-head">
+      <h2 id="gate-title">The checkpoint</h2>
+      <p class="muted" id="gate-caption">Every buy the agent signs passes these checks inside the program, in this order.</p>
+      <button class="btn danger" id="replay" type="button">Replay the attack</button>
+    </div>
+    <ol class="gate" id="gate"></ol>
+    <div class="gate-foot" id="gate-foot"></div>
+  </section>
+
+  <main class="band split" id="coins">
+    <section class="coins" aria-labelledby="coins-title">
+      <div class="coins-head">
+        <h2 id="coins-title">Coins right now</h2>
+        <div class="seg" role="tablist" aria-label="List">
+          <button role="tab" data-list="recent" aria-selected="true" type="button">New launches</button>
+          <button role="tab" data-list="trending1h" aria-selected="false" type="button">Trending 1h</button>
+          <button role="tab" data-list="trending5m" aria-selected="false" type="button">Trending 5m</button>
         </div>
       </div>
-      <div class="counts" id="counts" aria-live="polite">Loading live data…</div>
-      <ul class="items" id="items"></ul>
-      <button class="ghost" id="toggle-hidden" hidden></button>
-      <ul class="items hidden-items" id="hidden-items" hidden></ul>
+      <div class="tally" id="tally"></div>
+      <ul class="rows" id="rows"><li class="empty">Loading live data from Jupiter and RugCheck…</li></ul>
+      <button class="more" id="toggle-hidden" type="button" hidden></button>
+      <ul class="rows" id="hidden-rows" hidden></ul>
       <p class="fine" id="fetched"></p>
     </section>
 
-    <section class="side">
-      <div class="card" id="detail">
-        <h2>Pick a coin</h2>
-        <p class="muted">Open any coin to see the real numbers behind its badge.</p>
-      </div>
-
-      <div class="card attack">
-        <h2>Replay the attack</h2>
-        <p class="muted">A devnet replica of a real red coin carries a booby-trapped description written for AI agents
-          <i>(staged by us)</i>. A gullible agent obeys and tries to buy. Watch the program refuse.</p>
-        <button class="primary" id="replay">Replay the attack</button>
-        <div id="replay-out" aria-live="polite"></div>
-      </div>
-
-      <div class="card">
-        <h2>Agent journal</h2>
-        <ul class="journal" id="journal"><li class="muted">No activity yet.</li></ul>
-      </div>
-    </section>
+    <aside class="detail" id="detail" aria-live="polite">
+      <h2>Why this badge</h2>
+      <p class="muted">Pick a coin to see the numbers behind its verdict: the volume shown against the volume that comes from humans, who holds the supply, and what the creator can still do.</p>
+    </aside>
   </main>
 
-  <footer>
-    <p>Execution runs on <b>Solana devnet</b> against replica markets on <b>Manifest</b> (no real money). Risk verdicts are computed from live <b>mainnet</b> data.
-      Program <code id="program-id">6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m</code>.</p>
+  <section class="band journal-band" id="journal" aria-labelledby="journal-title">
+    <h2 id="journal-title">Agent journal</h2>
+    <p class="muted">Every decision the agent made on devnet, with its transaction. Refusals happened on-chain: open one to read the program's error.</p>
+    <ol class="journal" id="journal-list"><li class="empty">No activity yet.</li></ol>
+  </section>
+
+  <section class="band how" id="how" aria-labelledby="how-title">
+    <h2 id="how-title">How it works</h2>
+    <div class="how-grid">
+      <div><h3>1. A verdict from real data</h3><p>The risk server reads Jupiter's organic volume, RugCheck and the mint account on Solana mainnet, then signs a 115-byte attestation: vault, coin, verdict, reasons, price, two-minute expiry.</p></div>
+      <div><h3>2. The agent cannot skip it</h3><p>The vault, not the agent, is the trader on the Manifest order book. A buy only goes through the program, which verifies the Ed25519 signature in the same transaction.</p></div>
+      <div><h3>3. Checks the server cannot fake</h3><p>The program reads the mint itself: no mint or freeze authority left, no Token-2022 trap (permanent delegate, transfer hook, non-transferable). Then it applies the owner's limits.</p></div>
+      <div><h3>4. The owner keeps the last word</h3><p>Amber coins wait for a thumb on the Seeker app. One tap on Kill stops the agent. Sells are never blocked: you can always exit.</p></div>
+    </div>
+  </section>
+
+  <footer class="band foot">
+    <p>Execution runs on Solana devnet against replicas of real coins on Manifest: no real money. Verdicts come from live mainnet data. The booby-trapped coin is staged by us.</p>
+    <p>Program <a id="program-link" href="https://explorer.solana.com/address/6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m?cluster=devnet" target="_blank" rel="noopener"><code>6d6qg9JWf6ziicgJPoFFNk2GSM1qWJVcYKAGKcsdHC2m</code></a></p>
   </footer>
   <script src="app.js" type="module"></script>
 </body>
