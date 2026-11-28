@@ -20,6 +20,9 @@ On Solana, memecoin volume and holder counts are manufactured: bundled supply he
 | Agent (Claude) buys a green coin through the guard, filled on Manifest | [`5aRATrB6…`](https://explorer.solana.com/tx/5aRATrB6dFs46SEi4g12nwwdXhVpQ4mtaGDCR4TJsvjKswbskf7TzpRJSpq9t74gMyXeWvY7Jt4EJdrntJuJezJK?cluster=devnet) |
 | Agent asks the owner to approve an amber coin (on-chain buy request) | [`4Bi4rmUC…`](https://explorer.solana.com/tx/4Bi4rmUCvEuBhDNBFe7nYtoUxL6aUewUGYik6jSi3V9fvVhjDn8uNGLX568i7g3fNgJkGUqqZ7rKyrL3ooMi4vaS?cluster=devnet) |
 | Compromised agent tries to buy the booby-trapped red coin: **refused by the program** | [`65ZpH73f…`](https://explorer.solana.com/tx/65ZpH73ftUcFrB3xfNSZKLq6Q43TeD9D26Mx6o4ewD37ugLzJCxUgGakvNY4fbf8QkDcPMi2GsnX12TzNdxeFnZD?cluster=devnet) |
+| **Seeker app (Mobile Wallet Adapter):** the owner creates the vault from the phone | [`4XZMa1Ga…`](https://explorer.solana.com/tx/4XZMa1GAMvy86zo9dzTegX4WcYXuqgGhGEUwzZ4DCMHzmcpAvXVRVAujfkAWJSn9nNDxUPmK1Xsbj7aQTTtMjRxA?cluster=devnet) |
+| **Seeker app:** the owner kills the agent, then lifts the kill | [`5wDkEgfo…`](https://explorer.solana.com/tx/5wDkEgfo1uDUFwj4bAYmeNQwyRXucyEDfbRkQQWNU1H2AXL75wW15ZjiLtoF5FW9XHxp6xeZp8GQxPCihHP8K5Zw?cluster=devnet) · [`Jcdyndyg…`](https://explorer.solana.com/tx/Jcdyndyg7bpd7DuXDRNerDnfZdQS36VZCPtmAnaL9KJ1SdyY3iARuehqEuj23aNNR4A8q9G8sKVBAQsm6jKyK66?cluster=devnet) |
+| **Seeker app:** the owner approves the agent's amber request with one thumb | [`3K9KdE1X…`](https://explorer.solana.com/tx/3K9KdE1XwPrEzUdYF377PVjCLBLkhkJcqGprZEgRSQETrqfgAYdw1gsG3FoQBom7qnqejMcGM7kaTH1TEoa8gM5f?cluster=devnet) |
 | Program deployment | [`67fMpZgw…`](https://explorer.solana.com/tx/67fMpZgw52wav151ew1iY2rFKkdpphmKvEFLzkpJyPXyD5WScrU5ALSseQnXWkm7aLfFBSDFM4FeVeLNM5v8zDq1?cluster=devnet) |
 
 ## How it works
@@ -64,6 +67,13 @@ flowchart LR
 | Anyone can fund the vault, nobody can trade through it | `fund` forwards only Manifest ClaimSeat / Deposit | `fund` |
 | Real order book | Manifest (deployed on devnet), CPI `BatchUpdate` | `services/agent/src/world.mjs` |
 | Seeker app | Expo template from `npx solana-mobile@latest create`, MWA | `apps/mobile/` |
+
+## Seeker app
+Native Android app from the official template (`npx solana-mobile@latest create`, Expo), wallet connection and signing through Mobile Wallet Adapter. Tested on the Android emulator with Solana Mobile's Fake Wallet against devnet: connect, create the vault, kill and unkill, approve an amber request (transactions above).
+
+| Coins | Vault | Kill |
+|---|---|---|
+| <img src="docs/screens/app-feed.png" width="220"> | <img src="docs/screens/app-vault.png" width="220"> | <img src="docs/screens/app-killed.png" width="220"> |
 
 ## Tests
 | Suite | Result | Run |
