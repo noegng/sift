@@ -36,7 +36,7 @@ export default function TokenScreen() {
             <View style={appStyles.between}>
               <View style={{ flexShrink: 1 }}>
                 <Text style={appStyles.title}>{t.symbol}</Text>
-                <Text style={appStyles.muted}>{t.name}</Text>
+                {t.name && t.name.toLowerCase() !== String(t.symbol).toLowerCase() ? <Text style={appStyles.muted}>{t.name}</Text> : null}
               </View>
               <VerdictBadge verdict={t.verdict} />
             </View>
@@ -117,7 +117,7 @@ export default function TokenScreen() {
             {clock(t.computedAt)}
           </Text>
           <Text style={appStyles.muted}>
-            The guard program re-checks mint and freeze authority on-chain at every buy, whatever the server says.
+            The guard program re-checks on-chain, at every buy, that the creator can no longer mint or freeze and that the coin has no Token-2022 trap, whatever the server says.
           </Text>
         </>
       ) : null}

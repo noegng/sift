@@ -41,6 +41,12 @@ export function JournalProvider({ children }: PropsWithChildren) {
   const [error, setError] = useState<string | null>(null)
   const [lastFetch, setLastFetch] = useState<number | null>(null)
   const [alert, setAlert] = useState<JournalEvent | null>(null)
+  // Le bandeau de refus disparaît seul après 8 s (le journal garde l'événement).
+  useEffect(() => {
+    if (!alert) return
+    const t = setTimeout(() => setAlert(null), 8000)
+    return () => clearTimeout(t)
+  }, [alert])
   // null = premier chargement pas encore fait : on n'alerte pas sur l'historique.
   const seen = useRef<Set<string> | null>(null)
   const inFlight = useRef(false)

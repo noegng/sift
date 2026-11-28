@@ -147,9 +147,11 @@ function TokenRow({ item, readOnly }: { item: FeedItem; readOnly?: boolean }) {
               <Text style={appStyles.subtitle} numberOfLines={1}>
                 {item.symbol}
               </Text>
-              <Text style={appStyles.muted} numberOfLines={1}>
-                {item.name}
-              </Text>
+              {item.name && item.name.toLowerCase() !== String(item.symbol).toLowerCase() ? (
+                <Text style={appStyles.muted} numberOfLines={1}>
+                  {item.name}
+                </Text>
+              ) : null}
             </View>
           </View>
           {readOnly ? <Text style={appStyles.muted}>Verified</Text> : <VerdictBadge verdict={item.verdict} />}
