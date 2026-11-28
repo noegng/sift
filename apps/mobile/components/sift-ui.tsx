@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleProp, Text, TextInput, TextInputProp
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { appStyles, colors, verdictColor, verdictLabel } from '@/constants/app-styles'
 import { formatError } from '@/utils/format-error'
+import { RevealText } from '@/components/reveal-text'
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
 
@@ -203,7 +204,13 @@ export function SectionTitle({ children, right, kicker }: PropsWithChildren<{ ri
     <View style={{ gap: 2, marginTop: 4 }}>
       {kicker ? <Text style={appStyles.kicker}>{kicker}</Text> : null}
       <View style={appStyles.between}>
-        <Text style={appStyles.subtitle}>{children}</Text>
+        <View style={{ flexShrink: 1 }}>
+          {typeof children === 'string' ? (
+            <RevealText style={appStyles.subtitle}>{children}</RevealText>
+          ) : (
+            <Text style={appStyles.subtitle}>{children}</Text>
+          )}
+        </View>
         {right}
       </View>
     </View>

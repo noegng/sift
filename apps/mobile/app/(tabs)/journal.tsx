@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router'
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import Animated, { FadeInDown } from 'react-native-reanimated'
 import { Checkpoint } from '@/components/checkpoint'
+import { RevealText } from '@/components/reveal-text'
 import { Banner, Card, ExplorerLink, Kicker, VerdictBadge } from '@/components/sift-ui'
 import { explorerTx } from '@/constants/app-config'
 import { appStyles, colors, verdictColor, verdictLabel } from '@/constants/app-styles'
@@ -60,9 +61,9 @@ export default function JournalScreen() {
       <View style={{ gap: 2 }}>
         <Kicker>01 · ON-CHAIN AUDIT LEDGER</Kicker>
         <View style={appStyles.between}>
-          <Text style={appStyles.subtitle}>
-            {events.length} {events.length === 1 ? 'decision' : 'decisions'} · {onChain} refused on-chain
-          </Text>
+          <RevealText style={appStyles.subtitle}>
+            {`${events.length} ${events.length === 1 ? 'decision' : 'decisions'} · ${onChain} refused on-chain`}
+          </RevealText>
           <Text style={appStyles.muted}>{lastFetch ? `polled ${clock(lastFetch)}` : ''}</Text>
         </View>
       </View>

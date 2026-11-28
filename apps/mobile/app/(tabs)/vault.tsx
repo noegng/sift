@@ -18,6 +18,8 @@ import {
 } from '@/components/sift-ui'
 import { WalletCard } from '@/components/wallet-card'
 import { TryAgentCard } from '@/components/try-agent'
+import { AsciiBills } from '@/components/ascii-bills'
+import { RevealText } from '@/components/reveal-text'
 import { AppConfig, explorerAddress, explorerTx } from '@/constants/app-config'
 import { appStyles, colors } from '@/constants/app-styles'
 import { useCanSign, useGuardActions, useHealth, useOwner, useOwnerKind, useVault } from '@/hooks/use-guard'
@@ -37,6 +39,8 @@ export default function VaultScreen() {
 
   return (
     <ScrollView style={appStyles.screen} contentContainerStyle={appStyles.scroll} keyboardShouldPersistTaps="handled">
+      {/* L'argent est là, mais c'est le programme qui le garde : billets ASCII en fond de section. */}
+      <AsciiBills height={112} />
       {!owner ? (
         <OnboardingHero />
       ) : vault.isLoading ? (
@@ -153,17 +157,17 @@ function OnboardingHero() {
         <Kicker>00 · SOVEREIGN AGENT CUSTODY ON SOLANA</Kicker>
         <LiveDecisionTiles />
 
-        <Text
+        <RevealText
           style={{
             color: colors.white,
             fontSize: 34,
             fontFamily: 'Archivo_300Light',
             letterSpacing: -1.6,
-            lineHeight: 34,
+            lineHeight: 36,
           }}
         >
-          Your trading agent can&apos;t buy a rug.
-        </Text>
+          {"Your trading agent can't buy a rug."}
+        </RevealText>
         <Text style={{ color: colors.muted, fontSize: 14, lineHeight: 20 }}>
           The money sits in a Solana program that checks every buy on-chain and refuses flagged memecoins — even when
           the agent is fooled.

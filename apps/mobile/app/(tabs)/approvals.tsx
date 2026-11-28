@@ -16,6 +16,7 @@ import {
   SplitAmount,
   VerdictBadge,
 } from '@/components/sift-ui'
+import { RevealText } from '@/components/reveal-text'
 import { explorerAddress } from '@/constants/app-config'
 import { appStyles, colors } from '@/constants/app-styles'
 import { useBuyRequests, useCanSign, useGuardActions, useOwner, useVault } from '@/hooks/use-guard'
@@ -50,7 +51,7 @@ export default function ApprovalsScreen() {
     >
       <View style={{ gap: 2 }}>
         <Kicker>01 · YOUR THUMB ON AMBER</Kicker>
-        <Text style={appStyles.subtitle}>Pending approvals</Text>
+        <RevealText style={appStyles.subtitle}>Pending approvals</RevealText>
       </View>
       <Text style={appStyles.muted}>
         Amber coins (new launch, few holders, missing data) are never bought by the agent alone. It files a request
