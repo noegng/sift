@@ -15,7 +15,7 @@
 
 On Android / Solana Mobile Seeker, the same app is a native APK with Mobile Wallet Adapter: [`sift.apk`](https://github.com/noegng/sift/releases/latest).
 
-**Video (under 3 min):** _link added after recording_
+**Video (under 3 min):** https://youtu.be/F18c1jY59OU
 
 ## The idea in four screens
 
