@@ -41,7 +41,9 @@ export async function tryForOwner(ownerStr) {
     createMintToInstruction(quote, vaultQuote, payer.publicKey, per * BigInt(markets.length)),
   ], [payer]);
   if (!prep.ok) throw new Error(`funding failed: ${prep.error?.message}`);
-  for (const r of markets) {
+  // Les 4 marchés en parallèle : transactions indépendantes (le runtime ordonne les écritures sur le compte USDC
+  // du coffre). Avant : l'une après l'autre, ~4 confirmations devnet d'attente en plus pour le visiteur.
+  await Promise.all(markets.map(async (r) => {
     const market = new PublicKey(r.market);
     const dep = M.createDepositInstruction(
       { payer: vault, market, traderToken: vaultQuote, vault: M.getVaultAddress(market, quote), mint: quote },
@@ -54,7 +56,7 @@ export async function tryForOwner(ownerStr) {
     ], [payer]);
     if (!f.ok) f = await send([fundIx({ payer: payer.publicKey, owner, manifestIx: dep })], [payer]); // siège déjà pris
     if (!f.ok) throw new Error(`funding ${r.symbol} failed: ${f.error?.message}`);
-  }
+  }));
 
   // 2. L'agent trade pour ce coffre.
   const target = targetFor(owner);

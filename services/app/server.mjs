@@ -5,7 +5,7 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { extname, join, normalize } from 'node:path';
+import { join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 
@@ -63,19 +63,9 @@ const sandbox = sandboxPayer
   : null;
 
 const web = join(root, 'apps/web');
-const types = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.ico': 'image/x-icon',
-  '.json': 'application/json',
-  '.ttf': 'font/ttf',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.json': 'application/json',
-};
+// Fichiers statiques en mémoire, compressés (brotli/gzip), avec ETag et cache long pour les noms hashés.
+const { createStaticServer } = await import('./static.mjs');
+const statics = createStaticServer();
 const json = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(body)); };
 let lastReplay = 0, busy = false;
 
@@ -219,17 +209,13 @@ createServer(async (req, res) => {
     ];
     for (const candidate of candidates) {
       if (!candidate.startsWith(mobileRoot)) continue;
-      try {
-        const body = readFileSync(candidate);
-        res.writeHead(200, { 'content-type': types[extname(candidate)] ?? 'application/octet-stream' });
-        return res.end(body);
-      } catch { /* essai suivant */ }
+      if (statics.send(req, res, candidate)) return; // sinon : essai suivant
     }
   }
   if (req.method === 'GET' && (path === '/' || /\.(html|js|css|svg|png|ico|json)$/.test(path)) && !path.startsWith('/token')) {
     const file = join(web, normalize(path === '/' ? 'index.html' : path).replace(/^(\.\.[/\\])+/, ''));
     if (file.startsWith(web)) {
-      try { const body = readFileSync(file); res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }); return res.end(body); } catch { /* sinon : API */ }
+      if (statics.send(req, res, file)) return; // sinon : API
     }
   }
   return riskHandler(req, res);
